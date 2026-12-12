@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Курсовой: план работы · Основы SQL</title>
-<meta name="description" content="Курсовой: план работы">
+<title>Курсовой: пошаговый план · Основы SQL</title>
+<meta name="description" content="Курсовой: пошаговый план">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -40,7 +40,7 @@
 </div>
 <div class="nav-group"><div class="nav-title">Практика</div>
 <a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
-<a class="nav-link active" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+<a class="nav-link active" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: пошаговый план</span></a>
 </div>
     <div class="nav-group">
       <div class="nav-title">Ссылки</div>
@@ -49,107 +49,88 @@
   </aside>
   <main class="content">
     <article class="prose">
-<h1 id="курсовой-план-работы">12. Курсовой: план работы</h1>
-<p>Страница-каркас. Как только пришлёшь условие — заменим общие шаги на конкретные вопросы и таблицы. Но структура работы от задания почти не зависит.</p>
-<h2 id="как-читать-задание">Как читать задание</h2>
-<p>Курсовой обычно состоит из двух частей:</p>
-<ol type="1">
-<li><strong>Список вопросов</strong> («посчитайте X, сравните Y, сделайте вывод Z»).</li>
-<li><strong>Описание данных</strong> (схема, таблицы, иногда глоссарий полей).</li>
-</ol>
-<p>Читать надо в обратном порядке: сначала данные, потом вопросы. Потому что половина вопросов после взгляда на схему становится очевидной, а половина — уточняется.</p>
-<h2 id="шаг-1.-инвентаризация-данных-30-минут">Шаг 1. Инвентаризация данных (30 минут)</h2>
-<p>Выпиши себе таблицу:</p>
-<table>
-<thead>
-<tr>
-<th>Таблица</th>
-<th>Зерно (1 строка = ?)</th>
-<th>Ключи</th>
-<th>Что важно</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>order_list</code></td>
-<td>один заказ</td>
-<td><code>id_order</code></td>
-<td><code>amt_payment</code>, <code>order_time</code></td>
-</tr>
-<tr>
-<td><code>city_dict</code></td>
-<td>один город</td>
-<td><code>id_city</code></td>
-<td>название</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Зерно строки</strong> — самый важный столбец этой таблицы. «Одна строка = один заказ» или «одна строка = одна позиция заказа» — от этого зависит вообще всё: и суммы, и <code>COUNT</code>, и дубли после join.</p>
-<p>Проверки, которые стоит прогнать сразу:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- сколько строк и сколько уникальных ключей</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> <span class="kw">rows</span>, <span class="fu">count</span>(<span class="kw">distinct</span> id_order) <span class="kw">as</span> uniq <span class="kw">from</span> skytaxi.order_list;</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">-- есть ли дубли по предполагаемому ключу</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> id_order, <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">from</span> skytaxi.order_list</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> id_order <span class="kw">having</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="op">&gt;</span> <span class="dv">1</span>;</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">-- диапазон дат</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">min</span>(order_time), <span class="fu">max</span>(order_time) <span class="kw">from</span> skytaxi.order_list;</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">-- есть ли NULL в важных полях</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">filter</span> (<span class="kw">where</span> amt_payment <span class="kw">is</span> <span class="kw">null</span>) <span class="kw">as</span> null_amt <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
-<div class="tip">
-<p>Это не «подготовка», это уже половина работы. После инвентаризации ты знаешь, где данные грязные, и не будешь потом удивляться, почему сумма не сходится.</p>
-</div>
-<h2 id="шаг-2.-декомпозиция-вопросов">Шаг 2. Декомпозиция вопросов</h2>
-<p>Каждый вопрос задания разложи на четыре поля:</p>
+<h1 id="курсовой-пошаговый-план">12. Курсовой: пошаговый план</h1>
+<p>Курсовой — не новое исследование, а <strong>сборка</strong>: берём результаты трёх ТЗ, приводим к одному фрейму и упаковываем в презентацию + видео. Значит, работа делится на «досчитать недостающее» и «рассказать». Второе — половина оценки, и на него надо оставить время.</p>
+<p>Сдаём три вещи: <strong>презентацию</strong>, <strong>видео 10–25 минут</strong> и (по желанию) доску Miro.</p>
+<h2 id="восемь-блоков-задания">Восемь блоков задания</h2>
 <table>
 <colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
 </colgroup>
 <thead>
 <tr>
-<th>Вопрос из задания</th>
-<th>Что считаем</th>
-<th>Из чего</th>
-<th>Как</th>
+<th>#</th>
+<th>Блок</th>
+<th>Источник</th>
+<th>Данные</th>
+<th>Статус</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>«Выручка по месяцам»</td>
-<td><code>sum(amt)</code> по месяцам</td>
-<td><code>order_list</code></td>
-<td><code>date_trunc</code> + <code>group by</code></td>
+<td>1</td>
+<td>Общие показатели игры</td>
+<td>ТЗ-1 видеолекция</td>
+<td><code>users</code>, <code>game_sessions</code></td>
+<td>посчитано</td>
 </tr>
 <tr>
-<td>«Изменилась ли структура»</td>
-<td>доли категорий</td>
-<td>+ <code>tariff_dict</code></td>
-<td>окно <code>sum() over ()</code></td>
+<td>2</td>
+<td>Технические проблемы</td>
+<td>ТЗ-1 ДЗ</td>
+<td><code>game_sessions.end_session</code></td>
+<td>посчитано</td>
 </tr>
 <tr>
-<td>«Кто лучший партнёр»</td>
-<td>топ по выручке</td>
-<td>+ <code>partner</code></td>
-<td><code>row_number()</code></td>
+<td>3</td>
+<td>Маркетинговая акция, MAU</td>
+<td>ТЗ-1 ДЗ</td>
+<td><code>users</code>, <code>game_sessions</code></td>
+<td>нужны детали акции</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Финансы + цена кристалла</td>
+<td>ТЗ-2 видеолекция</td>
+<td><code>monetary</code>, <code>item_list</code>, <code>log_prices</code></td>
+<td>посчитано</td>
+</tr>
+<tr>
+<td>5</td>
+<td>K-factor</td>
+<td>ТЗ-2 ДЗ</td>
+<td><code>referral</code></td>
+<td>посчитано</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Новый канал (студенты, 11–12.2022)</td>
+<td>ТЗ-2 ДЗ</td>
+<td>?</td>
+<td>нужно уточнить</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Лояльный пользователь</td>
+<td>ТЗ-3 видеолекция</td>
+<td><code>game_sessions</code></td>
+<td>нужна формулировка</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Видео и защита</td>
+<td>—</td>
+<td>—</td>
+<td>в конце</td>
 </tr>
 </tbody>
 </table>
-<p>Если не можешь заполнить «Из чего» — не хватает данных, и это надо явно написать в работе (иногда это и есть правильный ответ).</p>
-<h2 id="шаг-3.-пишем-запросы-по-одному">Шаг 3. Пишем запросы по одному</h2>
-<p>Правила, которые экономят часы:</p>
-<ol type="1">
-<li><strong>Один вопрос — один запрос.</strong> Не пытайся одним запросом ответить на три вопроса.</li>
-<li><strong>Сначала без красоты.</strong> <code>select *</code> на промежуточном этапе — нормально, чтобы увидеть данные.</li>
-<li><strong>Проверяй на маленьком срезе.</strong> <code>where order_time &gt;= '2021-01-01' and ... limit 100</code> выполняется мгновенно, ошибку видно сразу.</li>
-<li><strong>Сохраняй в файл.</strong> <code>queries.sql</code> с комментариями <code>-- Задача 3</code>. На защите это спасение.</li>
-</ol>
-<h2 id="шаг-4.-сверка">Шаг 4. Сверка</h2>
-<p>Для каждой ключевой цифры — второй способ:</p>
+<h2 id="что-уже-сходится-на-данных">Что уже сходится на данных</h2>
+<p>Прогнал на локальной копии датасета (<code>zombie_real</code>) — числа должны совпасть с платформой:</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -157,74 +138,342 @@
 </colgroup>
 <thead>
 <tr>
-<th>Первый способ</th>
-<th>Второй способ</th>
+<th>Метрика</th>
+<th>Значение</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>sum(x) group by month</code></td>
-<td>сумма всех месяцев = <code>sum(x)</code> по всей таблице</td>
+<td>Игроков всего</td>
+<td>3 078 (iOS 1 906 / 62%, Android 1 172 / 38%)</td>
 </tr>
 <tr>
-<td><code>count(*)</code></td>
-<td><code>count(1)</code> / сумма единиц</td>
+<td>Сессий</td>
+<td>27 161</td>
 </tr>
 <tr>
-<td>оконный итог</td>
-<td><code>GROUP BY</code> + join</td>
+<td>Средняя длина сессии</td>
+<td>146 мин (медиана — 82 мин)</td>
 </tr>
 <tr>
-<td>доля</td>
-<td>сумма долей = 100%</td>
+<td>Записей без окончания сессии</td>
+<td>3 262 — <strong>12,01%</strong></td>
+</tr>
+<tr>
+<td>…из них iOS</td>
+<td>3 184 (<strong>18,98%</strong> сессий iOS)</td>
+</tr>
+<tr>
+<td>…из них Android</td>
+<td>78 (<strong>0,75%</strong> сессий Android)</td>
+</tr>
+<tr>
+<td>Выручка за период</td>
+<td>986 244 ₽</td>
+</tr>
+<tr>
+<td>Структура: Currency / Materials / Ammo / Transport / Weapon</td>
+<td>40,7% / 24,0% / 22,7% / 10,9% / 1,8%</td>
+</tr>
+<tr>
+<td>Цена кристалла</td>
+<td>17 ₽ → 22 ₽ с 01.01.2023 (+29,4%)</td>
 </tr>
 </tbody>
 </table>
-<p>Если два способа дали разные числа — почти всегда виноват join, который размножил строки.</p>
-<h2 id="шаг-5.-выводы">Шаг 5. Выводы</h2>
-<p>Структура абзаца вывода:</p>
-<ol type="1">
-<li><strong>Что посчитали</strong> — одной фразой.</li>
-<li><strong>Что получилось</strong> — числа, но не все, а 2–3 ключевых.</li>
-<li><strong>Что это значит</strong> — интерпретация для бизнеса.</li>
-<li><strong>Насколько можно верить</strong> — ограничения (неполный период, мало данных, артефакт делителя).</li>
-</ol>
-<div class="trap">
-<p>«Выручка выросла на 12%» — не вывод. Вывод: «выручка выросла на 12% в основном за счёт сегмента X, при этом средний чек упал на 4% — рост держится на объёме, а не на цене».</p>
-</div>
-<h2 id="шаг-6.-оформление">Шаг 6. Оформление</h2>
-<p>Что обычно требуется сдать:</p>
-<ul>
-<li>файл с запросами (с комментариями, по задачам);</li>
-<li>скриншоты/таблицы результатов;</li>
-<li>текстовые выводы по каждому вопросу;</li>
-<li>иногда — презентация или docx.</li>
-</ul>
-<p>Договоримся о формате, когда увидим требования. Скорее всего, соберём <code>.docx</code>/<code>.pdf</code> как в домашках: я подготовлю сборку, ты проверишь содержание.</p>
-<h2 id="что-мне-прислать-чтобы-начать">Что мне прислать, чтобы начать</h2>
-<p>Любой из вариантов:</p>
-<ol type="1">
-<li><strong>Текст задания</strong> — скопируй из личного кабинета и вставь в чат.</li>
-<li><strong>PDF</strong> — <code>Cmd+P</code> → «Сохранить как PDF», положи в папку проекта.</li>
-<li><strong>Скриншоты</strong> — тоже подойдут, я читаю картинки.</li>
-</ol>
-<p>Плюс, если есть:</p>
-<ul>
-<li>описание схемы (какие таблицы, какие поля);</li>
-<li>критерии оценки (если показывают);</li>
-<li>дедлайн и формат сдачи.</li>
-</ul>
 <div class="note">
-<p>Ссылку на платформу я открыть не могу — там нужна твоя авторизация, страница отдаёт пустой каркас без логина. Поэтому задание нужно текстом или файлом.</p>
+<p>Средняя (146) и медиана (82) расходятся почти вдвое — это значит, что распределение длины сессии с длинным хвостом. На слайде показывай <strong>обе</strong> и объясняй разницу: «средняя завышена из-за небольшой группы очень долгих сессий». Это ровно тот тип вывода, который отличает аналитика от выгрузки.</p>
 </div>
-<h2 id="черновик-структуры-ответа">Черновик структуры ответа</h2>
-<p>Пока задание не пришло, вот скелет, который подходит почти под любой курсовой:</p>
-<pre><code>1. Введение: какие данные, период, что проверяем.
-2. Инвентаризация: таблицы, зерно, ключи, ограничения данных.
-3. Ответы по вопросам (каждый — запрос + результат + вывод).
-4. Проверки: как убедились, что цифры верные.
-5. Итоговые выводы и рекомендации.
-6. Приложение: полный код запросов.</code></pre>
+<h2 id="структура-презентации-12-слайдов">Структура презентации: 12 слайдов</h2>
+<p>Правило: <strong>один слайд — один вывод</strong>, заголовок слайда и есть вывод.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>№</th>
+<th>Слайд</th>
+<th>Что на нём</th>
+<th>График</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Титул</td>
+<td>«Zombie Revolution: метрики, монетизация, рост» + период 07.2022–04.2023</td>
+<td>—</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Игра в цифрах</td>
+<td>4 крупных числа: 3 078 игроков, 27 161 сессия, 146 мин средняя, 8,8 сессий на игрока</td>
+<td>плитки с числами</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Кто наши игроки</td>
+<td>iOS 62% / Android 38%, динамика регистраций по месяцам</td>
+<td>стек по месяцам</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Данные текут</td>
+<td>12% сессий без конца; iOS 19% против Android 0,8%</td>
+<td>бар-чарт по устройствам</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Аудитория растёт</td>
+<td>MAU по месяцам, DAU, пики</td>
+<td>линия MAU + столбцы DAU</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Sticky Factor</td>
+<td>DAU/MAU 7–18%, просадка в декабре</td>
+<td>линия по месяцам</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Акция сработала / нет</td>
+<td>MAU до / во время / после + регистрации</td>
+<td>линия с закрашенным периодом</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Деньги</td>
+<td>выручка по месяцам, структура по типам товаров</td>
+<td>стек-бар + доли</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Цена кристалла</td>
+<td>17 → 22 ₽, что стало с количеством и выручкой</td>
+<td>две линии до/после</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Виральность</td>
+<td>k-factor 0,92 — «почти самоподдерживающийся рост»</td>
+<td>воронка: приглашения → регистрации</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Новый канал</td>
+<td>студенты 11–12.2022: сколько пришло, сколько осталось</td>
+<td>бар по каналам</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Лояльные игроки</td>
+<td>определение, доля от MAU, динамика</td>
+<td>линия доли</td>
+</tr>
+</tbody>
+</table>
+<p>Плюс финальный слайд «Выводы и рекомендации» — 3 буллета, не больше.</p>
+<div class="warn">
+<p>В задании прямо запрещены скриншоты SQL. Все числа — либо крупной цифрой, либо графиком. Код живёт в приложении к работе и в видео не показывается.</p>
+</div>
+<h2 id="как-считать-каждый-блок">Как считать каждый блок</h2>
+<h3 id="блок-12.-игроки-сессии-качество-данных">Блок 1–2. Игроки, сессии, качество данных</h3>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>)                                    <span class="kw">as</span> sessions,</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">filter</span> (<span class="kw">where</span> end_session <span class="kw">is</span> <span class="kw">null</span>) <span class="kw">as</span> broken,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">round</span>(<span class="fl">100.0</span> <span class="op">*</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">filter</span> (<span class="kw">where</span> end_session <span class="kw">is</span> <span class="kw">null</span>) <span class="op">/</span> <span class="fu">count</span>(<span class="op">*</span>), <span class="dv">2</span>) <span class="kw">as</span> broken_pct,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">round</span>(<span class="fu">avg</span>(<span class="fu">extract</span>(epoch <span class="kw">from</span> (end_session <span class="op">-</span> start_session)) <span class="op">/</span> <span class="dv">60</span>):<span class="ch">:numeric</span>, <span class="dv">1</span>) <span class="kw">as</span> avg_min</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skygame.game_sessions;</span></code></pre></div>
+<p>Разрез по устройствам — <code>join users</code> и <code>group by dev_type</code>. Вывод для слайда: «проблема локальная: трекинг ломается на iOS, Android чистый». Это не «12% мусора», а конкретный баг на конкретной платформе — так и формулируй.</p>
+<div class="trap">
+<p>Среднюю длину сессии нельзя считать по строкам с <code>end_session is null</code> — они дадут NULL и молча выпадут из <code>avg</code>. Это нормально, но проверь, что доля выпавших (12%) не искажает картину: сравни среднюю с медианой и с усечённой средней.</p>
+</div>
+<h3 id="блок-3.-акция-и-mau">Блок 3. Акция и MAU</h3>
+<p>Нужен период акции — обычно он задан в ДЗ. Считаем MAU по месяцам и смотрим, что происходит внутри периода по сравнению с базой (2–3 месяца до).</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> date_trunc(<span class="st">&#39;month&#39;</span>, start_session):<span class="ch">:date</span> <span class="kw">as</span> <span class="dt">month</span>,</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">count</span>(<span class="kw">distinct</span> id_user)                   <span class="kw">as</span> mau</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skygame.game_sessions</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> <span class="dv">1</span> <span class="kw">order</span> <span class="kw">by</span> <span class="dv">1</span>;</span></code></pre></div>
+<p>Дальше — интерпретация: прирост MAU за акцию, удержание после (MAU через 1–2 месяца). Главный вопрос менеджмента: «это рост или всплеск?» — отвечай цифрой удержания, а не «вроде выросло».</p>
+<h3 id="блок-4.-финансы-и-цена-кристалла">Блок 4. Финансы и цена кристалла</h3>
+<p>Выручка = <code>cnt_buy * price</code>, где цена — <strong>на дату покупки</strong> (range join по <code>log_prices</code>).</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> date_trunc(<span class="st">&#39;month&#39;</span>, m.dtime_pay):<span class="ch">:date</span> <span class="kw">as</span> <span class="dt">month</span>,</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">sum</span>(m.cnt_buy <span class="op">*</span> p.price)               <span class="kw">as</span> revenue</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skygame.monetary m</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>       <span class="kw">join</span> skygame.log_prices p</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>         <span class="kw">on</span> p.id_item <span class="op">=</span> m.id_item_buy</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">and</span> m.dtime_pay:<span class="ch">:date</span> <span class="op">&gt;=</span> p.valid_from</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">and</span> (p.valid_to <span class="kw">is</span> <span class="kw">null</span> <span class="kw">or</span> m.dtime_pay:<span class="ch">:date</span> <span class="op">&lt;</span> p.valid_to)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> <span class="dv">1</span> <span class="kw">order</span> <span class="kw">by</span> <span class="dv">1</span>;</span></code></pre></div>
+<p>Разрезы: по месяцам, по типам товаров, до/после 01.01.2023. По кристаллу — отдельно: цена +29,4%, среднее количество на покупку упало примерно на 30%, выручка в первые месяцы не выросла. Вывод: спрос эластичен, рост цены почти полностью съеден падением объёма.</p>
+<h3 id="блок-5.-k-factor">Блок 5. K-factor</h3>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>)                        <span class="kw">as</span> users,</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">sum</span>(ref_reg)                    <span class="kw">as</span> invited_registered,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">round</span>(<span class="fl">1.0</span> <span class="op">*</span> <span class="fu">sum</span>(ref_reg) <span class="op">/</span> <span class="fu">count</span>(<span class="op">*</span>), <span class="dv">4</span>) <span class="kw">as</span> k_factor</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skygame.referral;</span></code></pre></div>
+<div class="trap">
+<p>K-factor считают по-разному, и от знаменателя зависит цифра. Вариант «приглашённые / все игроки» даёт 0,92; вариант «приглашённые / приглашавшие» — другое число. Выбери один, <strong>напиши формулу на слайде</strong> и держись её. На защите спросят именно это.</p>
+</div>
+<h3 id="блок-6.-новый-канал-1112.2022">Блок 6. Новый канал, 11–12.2022</h3>
+<p>Здесь нужны детали задания: по каким признакам в данных видно «студентов» (отдельная метка, реферальная ссылка, отдельная таблица). Пока не знаю — уточню у тебя, когда пришлёшь домашку по этому блоку. Считать будем так: сколько пришло → сколько дошло до сессии → сколько заплатило → retention через месяц.</p>
+<h3 id="блок-7.-лояльный-пользователь">Блок 7. Лояльный пользователь</h3>
+<p>Задание просит не только цифру, но и <strong>определение</strong>. Предлагаю конструкцию, которую легко защитить:</p>
+<div class="note">
+<p><strong>Лояльный пользователь</strong> — игрок, активный не менее 12 разных дней за последние 28 дней (≈ 3 дня в неделю). Порог выбран так, чтобы отделить привычку от случайных заходов: медианный игрок заходит 3–4 дня в месяц.</p>
+</div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> active <span class="kw">as</span> (</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> <span class="kw">distinct</span> id_user, start_session:<span class="ch">:date</span> <span class="kw">as</span> d</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>      <span class="kw">from</span> skygame.game_sessions</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>),</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>loyal <span class="kw">as</span> (</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> id_user,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>           d,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>           <span class="fu">count</span>(<span class="kw">distinct</span> d) <span class="kw">over</span> (<span class="kw">partition</span> <span class="kw">by</span> id_user</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>                                   <span class="kw">order</span> <span class="kw">by</span> d</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>                                   <span class="kw">range</span> <span class="kw">between</span> <span class="dt">interval</span> <span class="st">&#39;27 days&#39;</span> <span class="kw">preceding</span> <span class="kw">and</span> <span class="kw">current</span> <span class="kw">row</span>) <span class="kw">as</span> active_days</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>      <span class="kw">from</span> active</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">..</span>.</span></code></pre></div>
+<p>Дальше — доля лояльных от MAU по месяцам. Вывод — «лояльных X%, они дают Y% выручки», если успеем посчитать пересечение с <code>monetary</code> (это сильный слайд).</p>
+<h2 id="сценарий-видео-1215-минут">Сценарий видео (12–15 минут)</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Время</th>
+<th>Блок</th>
+<th>Что говоришь</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00–0:40</td>
+<td>Титул</td>
+<td>кто я, что за проект, период</td>
+</tr>
+<tr>
+<td>0:40–2:30</td>
+<td>Игра в цифрах + устройства</td>
+<td>размер аудитории, средняя сессия</td>
+</tr>
+<tr>
+<td>2:30–4:00</td>
+<td>Технические проблемы</td>
+<td>12% без конца, iOS 19% — «чинить трекинг»</td>
+</tr>
+<tr>
+<td>4:00–6:30</td>
+<td>MAU/DAU/Sticky + акция</td>
+<td>рост, просадка, удержание</td>
+</tr>
+<tr>
+<td>6:30–9:00</td>
+<td>Деньги и цена кристалла</td>
+<td>структура, эластичность</td>
+</tr>
+<tr>
+<td>9:00–10:30</td>
+<td>K-factor</td>
+<td>0,92 — почти самораспространяется</td>
+</tr>
+<tr>
+<td>10:30–12:00</td>
+<td>Новый канал</td>
+<td>сколько пришло/осталось</td>
+</tr>
+<tr>
+<td>12:00–13:30</td>
+<td>Лояльные</td>
+<td>определение + динамика</td>
+</tr>
+<tr>
+<td>13:30–15:00</td>
+<td>Выводы</td>
+<td>3 рекомендации</td>
+</tr>
+</tbody>
+</table>
+<p>Правило: <strong>не читать со слайда</strong>. На слайде — цифра и подпись, в речи — «что это значит». Репетиция дважды: первый раз с текстом, второй — глядя только на слайды и таймер.</p>
+<h2 id="план-по-дням">План по дням</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>День</th>
+<th>Работа</th>
+<th>Время</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Инвентаризация: собрать свои домашки, сверить цифры с локальными</td>
+<td>1 ч</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Блоки 1–3: запросы + проверки + черновики слайдов 2–7</td>
+<td>1,5 ч</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Блоки 4–5: финансы, цена, k-factor + слайды 8–10</td>
+<td>1,5 ч</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Блоки 6–7: канал и лояльность (нужна домашка) + слайды 11–12</td>
+<td>1,5 ч</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Сборка презентации: единый стиль, графики, подписи</td>
+<td>1,5 ч</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Репетиция и запись видео</td>
+<td>1,5 ч</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Резерв: правки, сдача</td>
+<td>1 ч</td>
+</tr>
+</tbody>
+</table>
+<h2 id="чек-лист-критериев-приёмки">Чек-лист критериев приёмки</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />Есть количество игроков, сессий, средняя длина сессий.</label></li>
+<li><label><input type="checkbox" />Есть записи без окончания сессии: количество и доля.</label></li>
+<li><label><input type="checkbox" />Есть доля проблемных записей по каждому устройству и проценты Android / iOS отдельно.</label></li>
+<li><label><input type="checkbox" />Подчёркнуты MAU, DAU, WAU, Sticky Factor.</label></li>
+<li><label><input type="checkbox" />Финансовые показатели в разрезах, графики, выводы, результат акции.</label></li>
+<li><label><input type="checkbox" />Дополнительные монетарные расчёты (цена кристалла).</label></li>
+<li><label><input type="checkbox" />Чёткое определение лояльного пользователя + алгоритм + метрики.</label></li>
+<li><label><input type="checkbox" />На графиках подписаны оси и заголовки, есть пояснение «что это значит».</label></li>
+<li><label><input type="checkbox" />На слайдах нет простыней текста и скриншотов SQL.</label></li>
+<li><label><input type="checkbox" />Видео 10–25 минут, структура совпадает со слайдами.</label></li>
+</ul>
+<h2 id="что-нужно-от-тебя">Что нужно от тебя</h2>
+<ol type="1">
+<li><strong>Тексты твоих домашек</strong> (ТЗ-1, ТЗ-2, ТЗ-3) — чтобы не пересчитывать заново и совпасть с тем, что уже сдано.</li>
+<li><strong>Детали по акции</strong> и <strong>по новому каналу</strong> — как они были заданы.</li>
+<li><strong>Формат сдачи</strong>: только pptx или ещё docx с расчётами.</li>
+<li>Если в лекции ТЗ-3 было своё определение лояльного — скажи, возьмём его.</li>
+</ol>
+<p>Дальше идём по блокам: я даю запрос + контрольную проверку + черновик текста слайда, ты прогоняешь на платформе и говоришь, сходится ли.</p>
 
     </article>
     <nav class="pager"><a class="pager-item prev" href="11-practice.html"><span class="pager-label">← Назад</span><span class="pager-title">Практика с ответами</span></a><span></span></nav>

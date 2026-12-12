@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оконные функции · Основы SQL</title>
+<meta name="description" content="Оконные функции">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link active" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="оконные-функции">07. Оконные функции</h1>
+<p>Оконные функции — главный «взрослый» инструмент SQL и главная тема курсовых. Идея одна: <strong>посчитать агрегат, не схлопывая строки</strong>. Каждая строка остаётся на месте, а рядом появляется новое поле с результатом «по окну».</p>
+<h2 id="проблема-которую-они-решают">Проблема, которую они решают</h2>
+<p><code>GROUP BY</code> превращает 100 строк в 5. А если нужно в каждой из 100 строк видеть и свой заказ, и сумму по городу? Через <code>GROUP BY</code> пришлось бы джойнить агрегат обратно.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- так: 100 строк + агрегат рядом</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   id_order</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>       , name_city</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>       , amt_payment</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">sum</span>(amt_payment) <span class="kw">over</span> (<span class="kw">partition</span> <span class="kw">by</span> name_city) <span class="kw">as</span> revenue_city</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list o</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>         <span class="kw">left</span> <span class="kw">join</span> skytaxi.city_dict c <span class="kw">on</span> o.id_city <span class="op">=</span> c.id_city;</span></code></pre></div>
+<p>В результате столько же строк, сколько в исходной таблице, и в каждой — выручка её города.</p>
+<div class="note">
+<p>Ключевое отличие от <code>GROUP BY</code>: <strong>окно не меняет структуру таблицы</strong>. <code>GROUP BY</code> — «свернуть и потерять детали», окно — «добавить колонку с контекстом».</p>
+</div>
+<h2 id="анатомия-over">Анатомия OVER</h2>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>функция(аргументы) <span class="kw">over</span> (</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">partition</span> <span class="kw">by</span> столбцы   <span class="co">-- на какие группы делим (необязательно)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">order</span> <span class="kw">by</span> столбцы       <span class="co">-- порядок внутри группы (необязательно)</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">rows</span> <span class="kw">between</span> <span class="op">..</span>.       <span class="co">-- границы окна (необязательно)</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p>Читается: «для каждой строки возьми группу, определяемую <code>partition by</code>, упорядочи внутри неё по <code>order by</code>, и посчитай функцию по строкам в границах».</p>
+<p>Три уровня:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Запись</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>over ()</code></td>
+<td>всё множество строк</td>
+</tr>
+<tr>
+<td><code>over (partition by city)</code></td>
+<td>в пределах города</td>
+</tr>
+<tr>
+<td><code>over (partition by city order by dt)</code></td>
+<td>в пределах города, накопительно по дате</td>
+</tr>
+</tbody>
+</table>
+<h2 id="агрегаты-в-окне">Агрегаты в окне</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   id_order</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">over</span> ()                                <span class="kw">as</span> всего_заказов</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">over</span> (<span class="kw">partition</span> <span class="kw">by</span> id_city)            <span class="kw">as</span> заказов_в_городе</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">over</span> (<span class="kw">partition</span> <span class="kw">by</span> id_city, id_tariff) <span class="kw">as</span> в_городе_по_тарифу</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
+<p>Числа в каждой строке повторяются — это нормально и именно этого мы хотели. Так же работают <code>sum</code>, <code>avg</code>, <code>min</code>, <code>max</code>, <code>stddev</code>.</p>
+<p>Классическая задача «доля от целого»:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   name_city</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>       , name_tariff</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> cnt</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">round</span>(<span class="fl">100.0</span> <span class="op">*</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="op">/</span> <span class="fu">sum</span>(<span class="fu">count</span>(<span class="op">*</span>)) <span class="kw">over</span> (), <span class="dv">1</span>) <span class="kw">as</span> доля_проц</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list o</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>         <span class="kw">left</span> <span class="kw">join</span> skytaxi.city_dict   c <span class="kw">on</span> o.id_city   <span class="op">=</span> c.id_city</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>         <span class="kw">left</span> <span class="kw">join</span> skytaxi.tariff_dict t <span class="kw">on</span> o.id_tariff <span class="op">=</span> t.id_tariff</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> name_city, name_tariff;</span></code></pre></div>
+<p>Здесь <code>sum(count(*)) over ()</code> — сумма уже посчитанных групп по всем группам. Выглядит странно, но работает: агрегат внутри окна считается поверх результата <code>GROUP BY</code>.</p>
+<h2 id="ранжирование-row_number-rank-dense_rank">Ранжирование: ROW_NUMBER, RANK, DENSE_RANK</h2>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> id_user,</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>       purchase_date,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">row_number</span>() <span class="kw">over</span> (<span class="kw">partition</span> <span class="kw">by</span> id_user <span class="kw">order</span> <span class="kw">by</span> purchase_date) <span class="kw">as</span> n,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">rank</span>()       <span class="kw">over</span> (<span class="kw">partition</span> <span class="kw">by</span> id_user <span class="kw">order</span> <span class="kw">by</span> purchase_date) <span class="kw">as</span> rnk,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>       <span class="fu">dense_rank</span>() <span class="kw">over</span> (<span class="kw">partition</span> <span class="kw">by</span> id_user <span class="kw">order</span> <span class="kw">by</span> purchase_date) <span class="kw">as</span> drnk</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.client_sign_up;</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Функция</th>
+<th>При равных значениях</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>row_number()</code></td>
+<td>1, 2, 3 — всегда уникальные номера</td>
+</tr>
+<tr>
+<td><code>rank()</code></td>
+<td>1, 1, 3 — с пропусками после ничьей</td>
+</tr>
+<tr>
+<td><code>dense_rank()</code></td>
+<td>1, 1, 2 — без пропусков</td>
+</tr>
+</tbody>
+</table>
+<div class="tip">
+<p>«Первая покупка клиента» — это <code>row_number() = 1</code> внутри клиента, отсортированного по дате. «Первый по сумме в городе» — <code>row_number() over (partition by city order by amt desc) = 1</code>. Половина задач на окна — это «возьми первую/последнюю строку в группе».</p>
+</div>
+<h2 id="lag-и-lead-соседние-строки">LAG и LEAD: соседние строки</h2>
+<p><code>lag(x)</code> — значение <code>x</code> в <strong>предыдущей</strong> строке, <code>lead(x)</code> — в следующей. Второй аргумент — на сколько строк сдвинуться (по умолчанию 1), третий — что вернуть, если строки нет.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   <span class="dt">month</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>       , revenue</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">lag</span>(revenue) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>)                     <span class="kw">as</span> prev_month</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>       , revenue <span class="op">-</span> <span class="fu">lag</span>(revenue) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>)            <span class="kw">as</span> delta</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">round</span>(<span class="fl">100.0</span> <span class="op">*</span> (revenue <span class="op">-</span> <span class="fu">lag</span>(revenue) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>               <span class="op">/</span> <span class="fu">lag</span>(revenue) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>), <span class="dv">1</span>)          <span class="kw">as</span> рост_проц</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   monthly</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>;</span></code></pre></div>
+<p>Это стандартный способ считать «месяц к месяцу» (<code>MoM</code>) и «год к году» (<code>YoY</code>, <code>lag(..., 12)</code>).</p>
+<div class="warn">
+<p><code>lag</code> смотрит на <strong>предыдущую строку результата</strong>, а не на «предыдущий календарный месяц». Если месяц пропущен (нет продаж) — предыдущей строкой окажется два месяца назад, и рост посчитается неверно. Для честного <code>MoM</code> нужен непрерывный календарь: <code>generate_series</code> или left join со справочником месяцев.</p>
+</div>
+<h2 id="оконная-функция-не-видна-в-where">Оконная функция не видна в WHERE</h2>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- ОШИБКА</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> id_user, <span class="fu">row_number</span>() <span class="kw">over</span> (<span class="kw">partition</span> <span class="kw">by</span> id_user <span class="kw">order</span> <span class="kw">by</span> dt) <span class="kw">as</span> rn</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.client_sign_up</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span> rn <span class="op">=</span> <span class="dv">1</span>;</span></code></pre></div>
+<p>Причина — порядок выполнения: <code>WHERE</code> идёт <strong>до</strong> <code>SELECT</code>, а окно считается на этапе <code>SELECT</code>. Нужен промежуточный слой:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> numbered <span class="kw">as</span> (</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> id_user, purchase_date,</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>           <span class="fu">row_number</span>() <span class="kw">over</span> (<span class="kw">partition</span> <span class="kw">by</span> id_user <span class="kw">order</span> <span class="kw">by</span> purchase_date) <span class="kw">as</span> rn</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>      <span class="kw">from</span> skycinema.client_sign_up</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> numbered <span class="kw">where</span> rn <span class="op">=</span> <span class="dv">1</span>;</span></code></pre></div>
+<div class="trap">
+<p>Та же ошибка с агрегатами: <code>where count(*) &gt; 5</code> не работает — нужен <code>having</code>. Запомни правило: <strong><code>WHERE</code> не знает про вычисленные в <code>SELECT</code> значения.</strong></p>
+</div>
+<h2 id="partition-by-vs-group-by">PARTITION BY vs GROUP BY</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>GROUP BY</code></th>
+<th><code>OVER (PARTITION BY ...)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>строк в результате</td>
+<td>по числу групп</td>
+<td>столько же, сколько было</td>
+</tr>
+<tr>
+<td>детали строк</td>
+<td>потеряны</td>
+<td>сохранены</td>
+</tr>
+<tr>
+<td>где фильтровать</td>
+<td><code>HAVING</code></td>
+<td>внешний запрос</td>
+</tr>
+<tr>
+<td>типичная задача</td>
+<td>сводка</td>
+<td>«агрегат рядом со строкой»</td>
+</tr>
+</tbody>
+</table>
+<h2 id="проверь-себя">Проверь себя</h2>
+<div class="task">
+<p><strong>1.</strong> Чем <code>row_number</code> отличается от <code>rank</code>?</p>
+<details>
+<summary>
+Ответ
+</summary>
+При одинаковых значениях <code>row_number</code> даёт разные номера (1, 2, 3), <code>rank</code> — одинаковые с пропуском (1, 1, 3), <code>dense_rank</code> — одинаковые без пропуска (1, 1, 2).
+</details>
+</div>
+<div class="task">
+<p><strong>2.</strong> Как в одном запросе получить и сумму по городу, и сумму по всей таблице в каждой строке?</p>
+<details>
+<summary>
+Ответ
+</summary>
+<code>sum(x) over (partition by city)</code> и <code>sum(x) over ()</code> — две оконные функции в одном <code>SELECT</code>.
+</details>
+</div>
+<div class="task">
+<p><strong>3.</strong> Почему <code>select ..., row_number() over (...) as rn ... where rn = 1</code> не работает?</p>
+<details>
+<summary>
+Ответ
+</summary>
+<code>WHERE</code> выполняется до <code>SELECT</code>, алиас <code>rn</code> там ещё не существует. Нужен подзапрос или CTE, а фильтр — снаружи.
+</details>
+</div>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="06-subq.html"><span class="pager-label">← Назад</span><span class="pager-title">Подзапросы, CTE, UNION</span></a><a class="pager-item next" href="08-frame.html"><span class="pager-label">Дальше →</span><span class="pager-title">Рамка окна и скользящее</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

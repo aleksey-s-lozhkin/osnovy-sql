@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Агрегация и GROUP BY · Основы SQL</title>
+<meta name="description" content="Агрегация и GROUP BY">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link active" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="агрегация-и-group-by">04. Агрегация и GROUP BY</h1>
+<p>Агрегация отвечает на вопросы «сколько», «на какую сумму», «в среднем». Это самая используемая вещь в аналитике: 80% курсовых запросов — это <code>GROUP BY</code> с парой агрегатов.</p>
+<h2 id="пять-агрегатных-функций">Пять агрегатных функций</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>)          <span class="kw">as</span> заказов,</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">sum</span>(amt_payment)  <span class="kw">as</span> выручка,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">avg</span>(amt_payment)  <span class="kw">as</span> средний_чек,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">min</span>(amt_payment)  <span class="kw">as</span> минимум,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>       <span class="fu">max</span>(amt_payment)  <span class="kw">as</span> максимум</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
+<p>Все они «схлопывают» много строк в одну. Без <code>GROUP BY</code> — вся таблица в одну строку.</p>
+<div class="warn">
+<p><code>avg</code> игнорирует NULL: <code>avg</code> по <code>(10, NULL, 20)</code> = 15, а не 10. Если NULL должен считаться нулём — <code>avg(coalesce(x, 0))</code>. Это меняет смысл метрики, поэтому решай осознанно.</p>
+</div>
+<h2 id="count-три-разных-вопроса">COUNT: три разных вопроса</h2>
+<table>
+<thead>
+<tr>
+<th>Запись</th>
+<th>Что считает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>count(*)</code></td>
+<td>все строки, включая те, где все поля NULL</td>
+</tr>
+<tr>
+<td><code>count(поле)</code></td>
+<td>только строки, где <code>поле is not null</code></td>
+</tr>
+<tr>
+<td><code>count(distinct поле)</code></td>
+<td>уникальные непустые значения</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>)                    <span class="kw">as</span> всего_заказов,</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">count</span>(partner)              <span class="kw">as</span> с_партнёром,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">count</span>(<span class="kw">distinct</span> partner)     <span class="kw">as</span> разных_партнёров,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">count</span>(<span class="kw">distinct</span> id_client)   <span class="kw">as</span> разных_клиентов</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.client_sign_up;</span></code></pre></div>
+<p>Именно <code>count(distinct ...)</code> отвечает на «сколько у нас уникальных клиентов» — не <code>distinct</code> в <code>SELECT</code> (он вернёт список, а не число).</p>
+<h2 id="group-by-агрегат-по-группам">GROUP BY: агрегат по группам</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   name_city</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">count</span>(<span class="op">*</span>)         <span class="kw">as</span> заказов</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">sum</span>(amt_payment) <span class="kw">as</span> выручка</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list o</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>         <span class="kw">left</span> <span class="kw">join</span> skytaxi.city_dict c <span class="kw">on</span> o.id_city <span class="op">=</span> c.id_city</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> name_city</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> выручка <span class="kw">desc</span>;</span></code></pre></div>
+<p>Правило, которое надо выучить как таблицу умножения:</p>
+<div class="note">
+<p>В <code>SELECT</code> при <code>GROUP BY</code> могут быть <strong>только</strong> столбцы из <code>GROUP BY</code> и агрегатные функции. Всё остальное — ошибка «column must appear in the GROUP BY clause».</p>
+</div>
+<p>Почему: после группировки от строки остаётся группа. Если ты просишь <code>amt_payment</code> без агрегата, база не знает, <em>какое из</em> значений группы показать. Это не придирка, а защита от бессмысленного результата.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- ошибка</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> name_city, amt_payment, <span class="fu">count</span>(<span class="op">*</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> <span class="op">..</span>.</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> name_city;</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co">-- правильно: либо в группировку, либо в агрегат</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> name_city, <span class="fu">sum</span>(amt_payment), <span class="fu">count</span>(<span class="op">*</span>)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> <span class="op">..</span>.</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> name_city;</span></code></pre></div>
+<h2 id="группировка-по-нескольким-полям">Группировка по нескольким полям</h2>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   name_city, name_tariff, <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> cnt</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list o</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>         <span class="kw">left</span> <span class="kw">join</span> skytaxi.city_dict   c <span class="kw">on</span> o.id_city   <span class="op">=</span> c.id_city</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>         <span class="kw">left</span> <span class="kw">join</span> skytaxi.tariff_dict t <span class="kw">on</span> o.id_tariff <span class="op">=</span> t.id_tariff</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> name_city, name_tariff</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> name_city, cnt <span class="kw">desc</span>;</span></code></pre></div>
+<p>Это уже «срез»: город × тариф. Количество строк в результате = число <strong>непустых комбинаций</strong>, которые реально встречаются в данных.</p>
+<div class="tip">
+<p>Для дат почти всегда группируют по месяцу, а не по дню: <code>group by date_trunc('month', order_time)</code>. Функция возвращает начало месяца — сортировка и группировка работают как надо.</p>
+</div>
+<h2 id="having-фильтр-по-группам">HAVING: фильтр по группам</h2>
+<p><code>WHERE</code> фильтрует <strong>строки до</strong> группировки. <code>HAVING</code> — <strong>группы после</strong>.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   name_city, <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> заказов</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list o</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>         <span class="kw">left</span> <span class="kw">join</span> skytaxi.city_dict c <span class="kw">on</span> o.id_city <span class="op">=</span> c.id_city</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> name_city</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">having</span>   <span class="fu">count</span>(<span class="op">*</span>) <span class="op">&gt;</span> <span class="dv">300</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> заказов <span class="kw">desc</span>;</span></code></pre></div>
+<div class="trap">
+<p><code>where count(*) &gt; 300</code> — ошибка: агрегат нельзя использовать в <code>WHERE</code>, потому что <code>WHERE</code> выполняется до <code>GROUP BY</code>. Только <code>HAVING</code>.</p>
+</div>
+<p>Обратное тоже верно: то, что можно отфильтровать в <code>WHERE</code>, лучше фильтровать там — меньше строк пойдёт в группировку.</p>
+<h2 id="логика-выполнения-целиком">Логика выполнения целиком</h2>
+<pre><code>FROM        → какие таблицы и как склеены
+WHERE       → отсекли строки
+GROUP BY    → собрали группы
+HAVING      → отсекли группы
+SELECT      → посчитали выражения и агрегаты, дали алиасы
+ORDER BY    → отсортировали (алиасы уже видны)
+LIMIT       → обрезали</code></pre>
+<p>Держи эту схему в голове — она объясняет 90% сообщений об ошибках.</p>
+<h2 id="filter-условный-агрегат">FILTER: условный агрегат</h2>
+<p>Вместо «два запроса и склейка» — один:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>)                                      <span class="kw">as</span> всего,</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">filter</span> (<span class="kw">where</span> is_trial)              <span class="kw">as</span> триалов,</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">filter</span> (<span class="kw">where</span> <span class="kw">not</span> is_trial)          <span class="kw">as</span> платных</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.client_sign_up;</span></code></pre></div>
+<p><code>filter (where ...)</code> — синтаксис PostgreSQL (аналог <code>sum(case when ... then 1 else 0 end)</code> в других базах). Очень выручает в курсовых: «доля X среди всех».</p>
+<h2 id="null-в-группировке">NULL в группировке</h2>
+<p><code>GROUP BY</code> собирает все NULL в отдельную группу. Если это не нужно — отфильтруй заранее <code>where поле is not null</code>. И помни: <code>count(поле)</code> в такой группе даст 0, а <code>count(*)</code> — число строк. Это может выглядеть странно в отчёте.</p>
+<h2 id="проверь-себя">Проверь себя</h2>
+<div class="task">
+<p><strong>1.</strong> Чем <code>where</code> отличается от <code>having</code>? Приведи пример, где нужен именно <code>having</code>.</p>
+<details>
+<summary>
+Ответ
+</summary>
+<code>where</code> фильтрует строки до группировки, <code>having</code> — уже посчитанные группы. Пример: «города, где больше 300 заказов» — количество заказов известно только после <code>GROUP BY</code>, поэтому условие идёт в <code>having</code>.
+</details>
+</div>
+<div class="task">
+<p><strong>2.</strong> В таблице 100 строк, в 30 из них <code>partner is null</code>. Что вернут <code>count(*)</code>, <code>count(partner)</code>, <code>count(distinct partner)</code>?</p>
+<details>
+<summary>
+Ответ
+</summary>
+<code>count(*)</code> = 100, <code>count(partner)</code> = 70, <code>count(distinct partner)</code> = число различных непустых партнёров (≤ 70, зависит от данных).
+</details>
+</div>
+<div class="task">
+<p><strong>3.</strong> Как посчитать долю триалов в процентах за один запрос?</p>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb9"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">round</span>(<span class="fl">100.0</span> <span class="op">*</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">filter</span> (<span class="kw">where</span> is_trial) <span class="op">/</span> <span class="fu">count</span>(<span class="op">*</span>), <span class="dv">1</span>) <span class="kw">as</span> доля_триалов</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.client_sign_up;</span></code></pre></div>
+<code>100.0</code> нужен, чтобы деление было дробным, а не целочисленным.
+</details>
+</div>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="03-where.html"><span class="pager-label">← Назад</span><span class="pager-title">WHERE: фильтр и NULL</span></a><a class="pager-item next" href="05-join.html"><span class="pager-label">Дальше →</span><span class="pager-title">JOIN: склейка таблиц</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

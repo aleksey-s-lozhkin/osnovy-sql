@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Даты, строки, CASE · Основы SQL</title>
+<meta name="description" content="Даты, строки, CASE">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link active" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="даты-строки-case">09. Даты, строки, CASE</h1>
+<p>Мелочи, на которых спотыкаются в курсовых: неверный формат даты, целочисленное деление, NULL в <code>CASE</code>, «строка вместо даты».</p>
+<h2 id="даты">Даты</h2>
+<h3 id="приведение-типов">Приведение типов</h3>
+<p>Если дата лежит в <code>text</code> (в учебных схемах бывает), её надо привести:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> date_loan:<span class="ch">:date</span>                 <span class="co">-- text → date</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skybank.late_collection_clients;</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">cast</span>(date_loan <span class="kw">as</span> <span class="dt">date</span>)         <span class="co">-- то же самое</span></span></code></pre></div>
+<p><code>::тип</code> — короткая запись <code>cast</code>. Работает и в обратную сторону: <code>123::text</code>.</p>
+<h3 id="date_trunc-обрезать-до-месяца">date_trunc: обрезать до месяца</h3>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> date_trunc(<span class="st">&#39;month&#39;</span>, order_time)  <span class="co">-- 2021-07-23 19:24 → 2021-07-01 00:00</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
+<p>Второй аргумент может быть <code>'day'</code>, <code>'week'</code>, <code>'month'</code>, <code>'quarter'</code>, <code>'year'</code>. Это стандартный способ группировать по месяцам.</p>
+<h3 id="extract-date_part">extract / date_part</h3>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">extract</span>(<span class="dt">year</span>  <span class="kw">from</span> order_time) <span class="kw">as</span> год,</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">extract</span>(<span class="dt">month</span> <span class="kw">from</span> order_time) <span class="kw">as</span> месяц,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">extract</span>(dow   <span class="kw">from</span> order_time) <span class="kw">as</span> день_недели,   <span class="co">-- 0 = воскресенье</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">extract</span>(quarter <span class="kw">from</span> order_time) <span class="kw">as</span> квартал</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
+<p><code>date_part('month', order_time)</code> — то же самое, только возвращает <code>double</code>.</p>
+<h3 id="арифметика-дат">Арифметика дат</h3>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> order_time <span class="op">+</span> <span class="dt">interval</span> <span class="st">&#39;7 days&#39;</span>      <span class="kw">as</span> плюс_неделя,</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>       order_time <span class="op">-</span> <span class="dt">interval</span> <span class="st">&#39;1 month&#39;</span>     <span class="kw">as</span> минус_месяц,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>       <span class="st">&#39;2021-08-01&#39;</span>:<span class="ch">:date</span> <span class="op">-</span> <span class="st">&#39;2021-07-01&#39;</span>:<span class="ch">:date</span> <span class="kw">as</span> дней_между   <span class="co">-- 31</span></span></code></pre></div>
+<p>Разница двух <code>date</code> — целое число дней. Разница <code>timestamp</code> — <code>interval</code>.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> age(<span class="st">&#39;2023-03-01&#39;</span>:<span class="ch">:date</span>, <span class="st">&#39;2022-01-15&#39;</span>:<span class="ch">:date</span>);   <span class="co">-- &#39;1 year 1 mon 14 days&#39;</span></span></code></pre></div>
+<p><code>age()</code> удобен для «возраста клиента» и «сколько месяцев с регистрации».</p>
+<h3 id="форматирование">Форматирование</h3>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">to_char</span>(order_time, <span class="st">&#39;YYYY-MM&#39;</span>)     <span class="kw">as</span> месяц,</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">to_char</span>(order_time, <span class="st">&#39;DD.MM.YYYY&#39;</span>)  <span class="kw">as</span> дата</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
+<div class="trap">
+<p><code>to_char</code> возвращает <strong>текст</strong>. Если отсортировать по такому столбцу, получится лексикографический порядок. Сортируй по исходной дате, а форматируй только для вывода.</p>
+</div>
+<h2 id="строки">Строки</h2>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">lower</span>(name_city), <span class="fu">upper</span>(name_city)          <span class="co">-- регистр</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">length</span>(name_city)                           <span class="co">-- длина</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">trim</span>(<span class="st">&#39;  Казань  &#39;</span>)                          <span class="co">-- обрезать пробелы</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>     , <span class="kw">replace</span>(name_city, <span class="st">&#39;ё&#39;</span>, <span class="st">&#39;е&#39;</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>     , substring(name_city <span class="kw">from</span> <span class="dv">1</span> <span class="cf">for</span> <span class="dv">3</span>)           <span class="co">-- первые 3 символа</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>     , position(<span class="st">&#39;аз&#39;</span> <span class="kw">in</span> name_city)                 <span class="co">-- позиция подстроки</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">concat</span>(name_city, <span class="st">&#39; / &#39;</span>, name_tariff)       <span class="co">-- склейка (null → &#39;&#39;)</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>     , name_city <span class="op">||</span> <span class="st">&#39; / &#39;</span> <span class="op">||</span> name_tariff           <span class="co">-- склейка (null → null!)</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.city_dict;</span></code></pre></div>
+<div class="warn">
+<p><code>||</code> с NULL даёт NULL: <code>'a' || null</code> → <code>null</code>. <code>concat('a', null)</code> → <code>'a'</code>. Если в поле бывают пропуски, <code>concat</code> безопаснее, <code>||</code> — предсказуемее.</p>
+</div>
+<p><code>split_part</code> пригодится, если в одном поле лежит «город, улица, дом»:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> split_part(<span class="st">&#39;Москва, Тверская, 1&#39;</span>, <span class="st">&#39;,&#39;</span>, <span class="dv">1</span>);   <span class="co">-- &#39;Москва&#39;</span></span></code></pre></div>
+<h2 id="case-if-then-else">CASE: if-then-else</h2>
+<div class="sourceCode" id="cb9"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   id_order</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>       , amt_payment</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>       , <span class="cf">case</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>             <span class="cf">when</span> amt_payment <span class="op">&lt;</span> <span class="dv">200</span>  <span class="cf">then</span> <span class="st">&#39;дешёвый&#39;</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>             <span class="cf">when</span> amt_payment <span class="op">&lt;</span> <span class="dv">1000</span> <span class="cf">then</span> <span class="st">&#39;средний&#39;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>             <span class="cf">else</span>                         <span class="st">&#39;дорогой&#39;</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>         <span class="cf">end</span> <span class="kw">as</span> сегмент</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list;</span></code></pre></div>
+<p>Условия проверяются <strong>сверху вниз</strong>, срабатывает первое истинное. <code>else</code> необязателен, но без него получишь <code>NULL</code>.</p>
+<p><code>CASE</code> — это выражение, его можно использовать в <code>GROUP BY</code>, <code>ORDER BY</code>, внутри агрегатов:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">sum</span>(<span class="cf">case</span> <span class="cf">when</span> is_trial <span class="cf">then</span> <span class="dv">1</span> <span class="cf">else</span> <span class="dv">0</span> <span class="cf">end</span>) <span class="kw">as</span> триалов,</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">sum</span>(<span class="cf">case</span> <span class="cf">when</span> is_trial <span class="cf">then</span> amt_payment <span class="cf">else</span> <span class="dv">0</span> <span class="cf">end</span>) <span class="kw">as</span> выручка_триалов</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.client_sign_up;</span></code></pre></div>
+<div class="note">
+<p><code>CASE</code> не «переиспользует» значение из предыдущей ветки. Каждое условие — самостоятельное.</p>
+</div>
+<h2 id="coalesce-и-nullif">COALESCE и NULLIF</h2>
+<div class="sourceCode" id="cb11"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">coalesce</span>(a, b, c)     <span class="co">-- первое не-NULL</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nullif</span>(a, b)          <span class="co">-- NULL, если a = b</span></span></code></pre></div>
+<p>Три типовых применения:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- 1. заменить NULL нулём в сумме</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">coalesce</span>(<span class="fu">sum</span>(amt), <span class="dv">0</span>)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co">-- 2. защита от деления на ноль</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(amt) <span class="op">/</span> <span class="fu">nullif</span>(<span class="fu">count</span>(<span class="op">*</span>), <span class="dv">0</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="co">-- 3. «пустая строка → NULL»</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="fu">nullif</span>(<span class="fu">trim</span>(name), <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<h2 id="округление">Округление</h2>
+<div class="sourceCode" id="cb13"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">round</span>(<span class="fl">123.456</span>, <span class="dv">2</span>)     <span class="co">-- 123.46</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">round</span>(<span class="fl">123.456</span>)        <span class="co">-- 123</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">ceil</span>(<span class="fl">123.1</span>)           <span class="co">-- 124</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">floor</span>(<span class="fl">123.9</span>)          <span class="co">-- 123</span></span></code></pre></div>
+<div class="trap">
+<p><code>round(100.0 * 3 / 7, 1)</code> и <code>round(100 * 3 / 7, 1)</code> дают <strong>разное</strong>: во втором случае сначала происходит целочисленное деление <code>300 / 7 = 42</code>, и только потом умножение. Всегда следи, чтобы в числителе было дробное число.</p>
+</div>
+<h2 id="приведение-типов-вручную">Приведение типов вручную</h2>
+<div class="sourceCode" id="cb14"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="st">&#39;42&#39;</span>:<span class="ch">:int</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="st">&#39;2021-07-01&#39;</span>:<span class="ch">:date</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fl">123.456</span>:<span class="ch">:numeric</span>(<span class="dv">10</span>,<span class="dv">2</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="st">&#39;true&#39;</span>:<span class="ch">:boolean</span></span></code></pre></div>
+<p>Иногда нужно наоборот — сравнить число со строкой в <code>IN</code>:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> id_tariff:<span class="ch">:text</span> <span class="kw">in</span> (<span class="st">&#39;1&#39;</span>, <span class="st">&#39;3&#39;</span>)</span></code></pre></div>
+<p>Работает, но убивает индекс. В учебных задачах допустимо, в проде — нет.</p>
+<h2 id="проверь-себя">Проверь себя</h2>
+<div class="task">
+<p><strong>1.</strong> Как посчитать количество заказов по месяцам, чтобы в результате была дата, а не текст?</p>
+<details>
+<summary>
+Ответ
+</summary>
+<code>select date_trunc('month', order_time) as month, count(*) from ... group by month order by month;</code> <code>date_trunc</code> возвращает <code>timestamp</code> — сортировка и фильтры работают корректно.
+</details>
+</div>
+<div class="task">
+<p><strong>2.</strong> Почему <code>select 1/2</code> возвращает 0?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Оба операнда целые, PostgreSQL выполняет целочисленное деление. Нужно <code>1::numeric/2</code> или <code>1.0/2</code>.
+</details>
+</div>
+<div class="task">
+<p><strong>3.</strong> Как заменить NULL в поле на 0, не меняя остальные значения?</p>
+<details>
+<summary>
+Ответ
+</summary>
+<code>coalesce(поле, 0)</code>.
+</details>
+</div>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="08-frame.html"><span class="pager-label">← Назад</span><span class="pager-title">Рамка окна и скользящее</span></a><a class="pager-item next" href="10-traps.html"><span class="pager-label">Дальше →</span><span class="pager-title">Ловушки и шпаргалка</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

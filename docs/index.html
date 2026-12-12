@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Старт: план и как учиться · Основы SQL</title>
+<meta name="description" content="Старт: план и как учиться">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link active" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="основы-sql-рабочая-тетрадь">Основы SQL — рабочая тетрадь</h1>
+<p>Эта страница — не учебник «с нуля». Это сборка по делу: что нужно держать в голове, чтобы самостоятельно написать курсовой и защитить его. Домашки уже сделаны, значит база есть — задача не выучить заново, а <strong>собрать разрозненные куски в одну картинку</strong> и набить руку на типовых конструкциях.</p>
+<h2 id="что-на-самом-деле-проверяет-курсовой">Что на самом деле проверяет курсовой</h2>
+<p>Курсовой по SQL почти всегда проверяет не «знание синтаксиса», а четыре вещи:</p>
+<ol type="1">
+<li><strong>Понимание схемы.</strong> Ты видишь 5–8 таблиц и понимаешь, как они связаны, где ключи, где словари, что означает каждая строка.</li>
+<li><strong>Умение разложить вопрос на шаги.</strong> «Почему упала выручка» — это не один запрос, а цепочка: собрать факты → сгруппировать → сравнить периоды → проверить гипотезу.</li>
+<li><strong>Аккуратность.</strong> Не потерять строки на <code>JOIN</code>, не получить дубли, не сравнить неполный месяц с полным, не сломать <code>LEFT JOIN</code> фильтром в <code>WHERE</code>.</li>
+<li><strong>Интерпретацию.</strong> Цифры посчитаны — и что? Вывод на языке бизнеса, а не «получилось 42».</li>
+</ol>
+<div class="note">
+<p>Всё остальное — синтаксис — гуглится за 30 секунд. Поэтому в этой тетради упор на «почему так» и на грабли, а не на перечисление функций.</p>
+</div>
+<h2 id="план-на-неделю">План на неделю</h2>
+<p>Расчёт: 1–1,5 часа в день. Если день выпал — не наверстывай всё сразу, просто сдвинь.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>День</th>
+<th>Что делаем</th>
+<th>Время</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>0. Сегодня</strong></td>
+<td>Прислать условие курсового, посмотреть схему БД, выписать вопросы</td>
+<td>30 мин</td>
+<td>Понятно, что просят</td>
+</tr>
+<tr>
+<td><strong>1</strong></td>
+<td><a href="01-schema.html">Схема</a> + <a href="02-select.html">SELECT</a> + <a href="03-where.html">WHERE</a></td>
+<td>60–80 мин</td>
+<td>Пишешь фильтры не подглядывая</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td><a href="04-agg.html">Агрегация</a> + <a href="05-join.html">JOIN</a></td>
+<td>60–80 мин</td>
+<td>Собираешь две-три таблицы без дублей</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td><a href="06-subq.html">Подзапросы и CTE</a> + <a href="07-window.html">Оконные функции</a></td>
+<td>60–80 мин</td>
+<td>Читаешь чужой запрос сверху вниз</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td><a href="08-frame.html">Рамка окна</a> + <a href="09-date.html">Даты и строки</a></td>
+<td>60 мин</td>
+<td>Считаешь месяц к месяцу</td>
+</tr>
+<tr>
+<td><strong>5</strong></td>
+<td><a href="10-traps.html">Ловушки</a> + разбор задания: декомпозиция на 8–10 вопросов</td>
+<td>60–90 мин</td>
+<td>Черновик запросов 1–3</td>
+</tr>
+<tr>
+<td><strong>6</strong></td>
+<td>Запросы 4–8 + самопроверки + выводы</td>
+<td>90 мин</td>
+<td>Все цифры сходятся</td>
+</tr>
+<tr>
+<td><strong>7</strong></td>
+<td>Оформление, прогон на платформе, защита</td>
+<td>60 мин</td>
+<td>Сдано</td>
+</tr>
+</tbody>
+</table>
+<p>Дальше — по обстоятельствам. Если времени совсем мало: дни 1–2 пробегаешь по диагонали (по 20 минут), а всё остальное время — в курсовой.</p>
+<h2 id="как-мы-будем-делать-курсовой">Как мы будем делать курсовой</h2>
+<p>Не «я пишу — ты сдаёшь». Схема такая:</p>
+<ol type="1">
+<li><strong>Ты присылаешь задание</strong> (текст или PDF). Я разбираю его на вопросы и данные.</li>
+<li><strong>Декомпозиция.</strong> Вместе раскладываем: какой вопрос → какие таблицы → какие шаги. Тут же выясняем, что в условии недосказано (такое бывает всегда).</li>
+<li><strong>По одному запросу.</strong> Ты пишешь сам, я проверяю и объясняю, где логика поедет. Если горит — я даю каркас, ты докручиваешь.</li>
+<li><strong>Сверка.</strong> Для каждой цифры — контрольный запрос другим способом. Сошлось → идём дальше.</li>
+<li><strong>Выводы.</strong> Из таблицы в текст на 2–3 абзаца. Это половина оценки.</li>
+</ol>
+<div class="tip">
+<p>Главное правило: <strong>каждый запрос должен быть объясним одной фразой</strong>. Если ты не можешь сказать «этот запрос берёт все заказы за июль и считает по ним средний чек» — запрос ещё не готов, даже если он выполнился.</p>
+</div>
+<h2 id="как-читать-эту-тетрадь">Как читать эту тетрадь</h2>
+<p>Каждая глава устроена одинаково:</p>
+<ul>
+<li><strong>Идея</strong> — зачем эта конструкция вообще нужна.</li>
+<li><strong>Синтаксис</strong> — минимальный скелет.</li>
+<li><strong>Пример</strong> — на схемах курса (<code>skytaxi</code>, <code>skycinema</code>, <code>skygame</code>, <code>skybank</code>).</li>
+<li><strong>Ловушка</strong> — что обычно ломается.</li>
+<li><strong>Проверь себя</strong> — 2–3 вопроса, ответ сразу под спойлером.</li>
+</ul>
+<p>Читать подряд с начала до конца — плохая идея. Лучше: прочитал главу → открыл платформу/psql → написал 3 запроса руками → пошёл дальше.</p>
+<h2 id="офлайн-и-на-работе">Офлайн и на работе</h2>
+<p>Сайт статический: никаких внешних скриптов, шрифтов и CDN. Поэтому:</p>
+<ul>
+<li><strong>Телефон/ноутбук без интернета.</strong> Скачай папку репозитория или сделай <code>git clone</code> — открой <code>docs/index.html</code> в браузере, всё работает, включая поиск.</li>
+<li><strong>PDF.</strong> На любой странице <code>Cmd+P</code> → «Сохранить как PDF». Вёрстка для печати уже настроена: меню и поиск убираются, код переносится по строкам.</li>
+<li><strong>Telegram/читалка.</strong> Можно распечатать всю тетрадь в один PDF: открой каждую страницу и сохрани, либо собери через <code>pandoc</code>.</li>
+</ul>
+<h2 id="чек-лист-я-готов-к-курсовому">Чек-лист «я готов к курсовому»</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />Могу по схеме сказать, где 1:N, а где 1:1, и какие поля — ключи.</label></li>
+<li><label><input type="checkbox" />Пишу <code>JOIN</code> двух таблиц и понимаю, почему строк стало больше.</label></li>
+<li><label><input type="checkbox" />Отличаю <code>WHERE</code> от <code>HAVING</code> и знаю, почему алиас из <code>SELECT</code> не работает в <code>WHERE</code>.</label></li>
+<li><label><input type="checkbox" />Помню, что <code>COUNT(*)</code> и <code>COUNT(поле)</code> считают разное.</label></li>
+<li><label><input type="checkbox" />Могу объяснить, чем <code>ROW_NUMBER</code> отличается от <code>RANK</code>.</label></li>
+<li><label><input type="checkbox" />Знаю, почему <code>LEFT JOIN</code> + фильтр по правой таблице в <code>WHERE</code> = <code>INNER JOIN</code>.</label></li>
+<li><label><input type="checkbox" />Считаю «месяц к месяцу» через <code>LAG</code> или self-join, а не в Excel.</label></li>
+<li><label><input type="checkbox" />Проверяю каждую цифру вторым запросом.</label></li>
+</ul>
+<p>Если хотя бы три пункта «не очень» — это ровно те главы, которые стоит читать внимательно.</p>
+
+    </article>
+    <nav class="pager"><span></span><a class="pager-item next" href="01-schema.html"><span class="pager-label">Дальше →</span><span class="pager-title">База данных и схема</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

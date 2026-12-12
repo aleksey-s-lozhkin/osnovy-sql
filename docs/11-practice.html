@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Практика с ответами · Основы SQL</title>
+<meta name="description" content="Практика с ответами">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link active" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="практика-с-ответами">11. Практика с ответами</h1>
+<p>Двенадцать задач на схемах курса — от простого к сложному. Сначала пробуй сам, потом открывай ответ. Если ответ совпал, но логика была другой — это тоже нормально, SQL редко имеет единственно правильную запись.</p>
+<h2 id="данные">Данные</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- skytaxi.order_list</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">--   id_order, id_city, id_tariff, order_time (timestamp), amt_payment (numeric)</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">-- skytaxi.city_dict</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">--   id_city, name_city</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">-- skytaxi.tariff_dict</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">--   id_tariff, name_tariff</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">-- skycinema.client_sign_up</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">--   user_id, purchase_id, debit_kind, is_trial (bool),</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co">--   date_purchase (date), amt_payment (numeric), partner (text)</span></span></code></pre></div>
+<h2 id="задачи">Задачи</h2>
+<div class="task">
+<p><strong>1.</strong> Сколько всего заказов в <code>skytaxi.order_list</code>?</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> orders <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
+</details>
+<div class="task">
+<p><strong>2.</strong> Выведи 10 самых дорогих заказов с названием города.</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   o.id_order, c.name_city, o.amt_payment</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list o</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>         <span class="kw">join</span> skytaxi.city_dict c <span class="kw">on</span> o.id_city <span class="op">=</span> c.id_city</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> o.amt_payment <span class="kw">desc</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a> <span class="kw">limit</span>   <span class="dv">10</span>;</span></code></pre></div>
+</details>
+<div class="task">
+<p><strong>3.</strong> Сколько заказов и какая выручка по каждому городу? Отсортируй по выручке.</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   c.name_city</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">count</span>(<span class="op">*</span>)         <span class="kw">as</span> orders</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">sum</span>(o.amt_payment) <span class="kw">as</span> revenue</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list o</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>         <span class="kw">join</span> skytaxi.city_dict c <span class="kw">on</span> o.id_city <span class="op">=</span> c.id_city</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> c.name_city</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> revenue <span class="kw">desc</span>;</span></code></pre></div>
+</details>
+<div class="task">
+<p><strong>4.</strong> Какая доля (в %) приходится на каждый тариф?</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   t.name_tariff</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> cnt</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">round</span>(<span class="fl">100.0</span> <span class="op">*</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="op">/</span> <span class="fu">sum</span>(<span class="fu">count</span>(<span class="op">*</span>)) <span class="kw">over</span> (), <span class="dv">1</span>) <span class="kw">as</span> share_pct</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list o</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>         <span class="kw">join</span> skytaxi.tariff_dict t <span class="kw">on</span> o.id_tariff <span class="op">=</span> t.id_tariff</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> t.name_tariff</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> share_pct <span class="kw">desc</span>;</span></code></pre></div>
+<p><code>sum(count(*)) over ()</code> — сумма по уже сгруппированным строкам.</p>
+</details>
+<div class="task">
+<p><strong>5.</strong> Средний чек по месяцам за 2021 год.</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   date_trunc(<span class="st">&#39;month&#39;</span>, order_time) <span class="kw">as</span> <span class="dt">month</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">round</span>(<span class="fu">avg</span>(amt_payment), <span class="dv">2</span>)      <span class="kw">as</span> avg_check</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span>   order_time <span class="op">&gt;=</span> <span class="st">&#39;2021-01-01&#39;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>   <span class="kw">and</span>   order_time <span class="op">&lt;</span>  <span class="st">&#39;2022-01-01&#39;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> <span class="dt">month</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>;</span></code></pre></div>
+</details>
+<div class="task">
+<p><strong>6.</strong> Города, где средний чек выше 500.</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   c.name_city, <span class="fu">round</span>(<span class="fu">avg</span>(o.amt_payment), <span class="dv">2</span>) <span class="kw">as</span> avg_check</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list o</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>         <span class="kw">join</span> skytaxi.city_dict c <span class="kw">on</span> o.id_city <span class="op">=</span> c.id_city</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> c.name_city</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="kw">having</span>   <span class="fu">avg</span>(o.amt_payment) <span class="op">&gt;</span> <span class="dv">500</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> avg_check <span class="kw">desc</span>;</span></code></pre></div>
+</details>
+<div class="task">
+<p><strong>7.</strong> Для каждого клиента <code>skycinema</code> — дата первой покупки.</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   user_id</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">min</span>(date_purchase) <span class="kw">as</span> first_purchase</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skycinema.client_sign_up</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> user_id;</span></code></pre></div>
+<p>Или через окно (если нужна вся строка):</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> n <span class="kw">as</span> (</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> <span class="op">*</span>, <span class="fu">row_number</span>() <span class="kw">over</span> (<span class="kw">partition</span> <span class="kw">by</span> user_id</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>                                 <span class="kw">order</span> <span class="kw">by</span> date_purchase) <span class="kw">as</span> rn</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>      <span class="kw">from</span> skycinema.client_sign_up</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> user_id, date_purchase, amt_payment</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> n <span class="kw">where</span> rn <span class="op">=</span> <span class="dv">1</span>;</span></code></pre></div>
+</details>
+<div class="task">
+<p><strong>8.</strong> Сколько клиентов сделали больше одной покупки?</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb10"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> repeat_clients</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> (</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">select</span> user_id</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>          <span class="kw">from</span> skycinema.client_sign_up</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>         <span class="kw">group</span> <span class="kw">by</span> user_id</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">having</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="op">&gt;</span> <span class="dv">1</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>       ) t;</span></code></pre></div>
+</details>
+<div class="task">
+<p><strong>9.</strong> Выручка по месяцам и изменение к предыдущему месяцу.</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb11"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> m <span class="kw">as</span> (</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> date_trunc(<span class="st">&#39;month&#39;</span>, date_purchase) <span class="kw">as</span> <span class="dt">month</span>,</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>           <span class="fu">sum</span>(amt_payment)                   <span class="kw">as</span> revenue</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>      <span class="kw">from</span> skycinema.client_sign_up</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>     <span class="kw">group</span> <span class="kw">by</span> <span class="dt">month</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="dt">month</span>,</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>       revenue,</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>       revenue <span class="op">-</span> <span class="fu">lag</span>(revenue) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>)               <span class="kw">as</span> delta,</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>       <span class="fu">round</span>(<span class="fl">100.0</span> <span class="op">*</span> (revenue <span class="op">-</span> <span class="fu">lag</span>(revenue) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>))</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>             <span class="op">/</span> <span class="fu">nullif</span>(<span class="fu">lag</span>(revenue) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>), <span class="dv">0</span>), <span class="dv">1</span>)  <span class="kw">as</span> growth_pct</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> m</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>;</span></code></pre></div>
+<p><code>nullif</code> защищает от деления на ноль, если в прошлом месяце выручки не было.</p>
+</details>
+<div class="task">
+<p><strong>10.</strong> Доля триалов по месяцам.</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb12"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   date_trunc(<span class="st">&#39;month&#39;</span>, date_purchase) <span class="kw">as</span> <span class="dt">month</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">count</span>(<span class="op">*</span>)                                  <span class="kw">as</span> total</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">filter</span> (<span class="kw">where</span> is_trial)          <span class="kw">as</span> trials</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">round</span>(<span class="fl">100.0</span> <span class="op">*</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">filter</span> (<span class="kw">where</span> is_trial) <span class="op">/</span> <span class="fu">count</span>(<span class="op">*</span>), <span class="dv">1</span>) <span class="kw">as</span> trial_pct</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skycinema.client_sign_up</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> <span class="dt">month</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>;</span></code></pre></div>
+</details>
+<div class="task">
+<p><strong>11.</strong> Для каждого клиента — сколько дней прошло между первой и второй покупкой.</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb13"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> n <span class="kw">as</span> (</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span>   user_id</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>           , date_purchase</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>           , <span class="fu">row_number</span>() <span class="kw">over</span> (<span class="kw">partition</span> <span class="kw">by</span> user_id</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>                                <span class="kw">order</span> <span class="kw">by</span> date_purchase) <span class="kw">as</span> rn</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>      <span class="kw">from</span>   skycinema.client_sign_up</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   a.user_id</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>       , b.date_purchase <span class="op">-</span> a.date_purchase <span class="kw">as</span> days_to_second</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   n a</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>         <span class="kw">join</span> n b <span class="kw">on</span> a.user_id <span class="op">=</span> b.user_id <span class="kw">and</span> a.rn <span class="op">=</span> <span class="dv">1</span> <span class="kw">and</span> b.rn <span class="op">=</span> <span class="dv">2</span>;</span></code></pre></div>
+<p>В PostgreSQL разность двух <code>date</code> — целое число дней.</p>
+</details>
+<div class="task">
+<p><strong>12.</strong> Партнёры, у которых доля триалов выше 50% и больше 20 покупок.</p>
+</div>
+<details>
+<summary>
+Ответ
+</summary>
+<div class="sourceCode" id="cb14"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   partner</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">count</span>(<span class="op">*</span>)                                  <span class="kw">as</span> purchases</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">round</span>(<span class="fl">100.0</span> <span class="op">*</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">filter</span> (<span class="kw">where</span> is_trial) <span class="op">/</span> <span class="fu">count</span>(<span class="op">*</span>), <span class="dv">1</span>) <span class="kw">as</span> trial_pct</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skycinema.client_sign_up</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span>   partner <span class="kw">is</span> <span class="kw">not</span> <span class="kw">null</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> partner</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="kw">having</span>   <span class="fu">count</span>(<span class="op">*</span>) <span class="op">&gt;</span> <span class="dv">20</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>     <span class="kw">and</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">filter</span> (<span class="kw">where</span> is_trial):<span class="ch">:numeric</span> <span class="op">/</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="op">&gt;</span> <span class="fl">0.5</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> trial_pct <span class="kw">desc</span>;</span></code></pre></div>
+<p>Обрати внимание: <code>having</code> может ссылаться на агрегаты повторно — алиас <code>trial_pct</code> там ещё не виден.</p>
+</details>
+<h2 id="что-дальше">Что дальше</h2>
+<p>Если все двенадцать решаются без подглядывания — база закрыта, можно идти в <a href="12-course.html">план курсового</a>. Если нет — вернись в ту главу, где было неуверенно: это быстрее, чем решать вслепую.</p>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="10-traps.html"><span class="pager-label">← Назад</span><span class="pager-title">Ловушки и шпаргалка</span></a><a class="pager-item next" href="12-course.html"><span class="pager-label">Дальше →</span><span class="pager-title">Курсовой: план работы</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

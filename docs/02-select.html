@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SELECT: что и откуда · Основы SQL</title>
+<meta name="description" content="SELECT: что и откуда">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link active" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="select-что-и-откуда">02. SELECT: что и откуда</h1>
+<p><code>SELECT</code> — это «какие столбцы показать», <code>FROM</code> — «из какой таблицы». Всё остальное в запросе — уточнения: что отфильтровать, как сгруппировать, как отсортировать.</p>
+<h2 id="скелет-запроса">Скелет запроса</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   столбцы</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   схема.таблица</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span>   условие на строки</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> столбцы группировки</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">having</span>   условие на группы</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> сортировка</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">limit</span>   сколько строк;</span></code></pre></div>
+<p>Порядок <strong>написания</strong> и порядок <strong>выполнения</strong> не совпадают — и это причина половины непонятных ошибок. Движок идёт так:</p>
+<pre><code>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT</code></pre>
+<p>Отсюда два следствия, которые надо запомнить навсегда:</p>
+<ul>
+<li>алиас, объявленный в <code>SELECT</code>, <strong>не виден</strong> в <code>WHERE</code> (там ещё не было <code>SELECT</code>);</li>
+<li>алиас виден в <code>ORDER BY</code> (он выполняется после <code>SELECT</code>).</li>
+</ul>
+<div class="note">
+<p>Порядок выполнения — не формальность. Именно из него растёт правило «оконную функцию нельзя фильтровать в <code>WHERE</code>, нужен подзапрос или CTE». Подробно — в главе <a href="07-window.html">Оконные функции</a>.</p>
+</div>
+<h2 id="столбцы-звёздочка-и-алиасы">Столбцы, звёздочка и алиасы</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a> <span class="kw">limit</span> <span class="dv">5</span>;</span></code></pre></div>
+<p><code>*</code> — «все столбцы». Удобно для первого знакомства с таблицей, но плохо в рабочем запросе: тянет лишнее, ломается при изменении схемы и мешает читать результат. В сдаваемых работах перечисляй столбцы явно.</p>
+<p>Алиас переименовывает столбец в результате. Два равноправных способа:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> order_time <span class="kw">as</span> дата_заказа,</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>       amt_payment <span class="kw">as</span> сумма</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list;</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">-- без as — тоже работает, но с as читается лучше</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> order_time дата_заказа <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
+<p>Кириллические алиасы в кавычках (<code>as "Сумма заказа"</code>) допустимы, но в SQL принято <code>snake_case</code> латиницей. Для отчёта в Excel — можно и по-русски, для кода — нет.</p>
+<h2 id="выражения-прямо-в-select">Выражения прямо в SELECT</h2>
+<p>В <code>SELECT</code> можно считать: арифметика, склейка строк, функции.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> id_order,</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>       amt_payment,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>       amt_payment <span class="op">*</span> <span class="fl">0.1</span>                <span class="kw">as</span> комиссия,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>       amt_payment <span class="op">-</span> amt_payment <span class="op">*</span> <span class="fl">0.1</span>  <span class="kw">as</span> к_выплате</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> name_city <span class="op">||</span> <span class="st">&#39;, &#39;</span> <span class="op">||</span> name_tariff <span class="kw">as</span> город_тариф</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.city_dict</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>       <span class="kw">cross</span> <span class="kw">join</span> skytaxi.tariff_dict;</span></code></pre></div>
+<p><code>||</code> — конкатенация строк в PostgreSQL (в MySQL это <code>concat()</code>).</p>
+<div class="warn">
+<p>Деление целых чисел в PostgreSQL — целочисленное: <code>5 / 2 = 2</code>, а не <code>2.5</code>. Если нужна дробь, приведи одно из чисел: <code>5::numeric / 2</code> или <code>5 * 1.0 / 2</code>. Это очень частая причина «средний чек получился 0».</p>
+</div>
+<h2 id="distinct-уникальные-значения">DISTINCT: уникальные значения</h2>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="kw">distinct</span> name_city</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.city_dict;</span></code></pre></div>
+<p><code>distinct</code> применяется ко <strong>всей строке</strong> результата, а не к одному столбцу. Поэтому</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="kw">distinct</span> id_city, name_tariff <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
+<p>даст уникальные <strong>пары</strong> (город, тариф), а не «уникальные города и уникальные тарифы».</p>
+<p>Если нужно «сколько уникальных клиентов» — это не <code>distinct</code>, а <code>count(distinct поле)</code> (см. <a href="04-agg.html">Агрегация</a>).</p>
+<div class="trap">
+<p><code>select distinct ... order by поле_которого_нет_в_select</code> — ошибка. При <code>distinct</code> сортировать можно только по тому, что попало в результат.</p>
+</div>
+<h2 id="order-by-сортировка">ORDER BY: сортировка</h2>
+<div class="sourceCode" id="cb9"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> id_order, amt_payment, order_time</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> amt_payment <span class="kw">desc</span>, order_time <span class="kw">asc</span>;</span></code></pre></div>
+<ul>
+<li><code>asc</code> — по возрастанию (по умолчанию), <code>desc</code> — по убыванию;</li>
+<li>можно сортировать по нескольким полям: первое решает, второе — при равенстве;</li>
+<li>можно по алиасу из <code>SELECT</code> или по номеру столбца (<code>order by 2</code>), но номер — зло: добавил столбец в <code>SELECT</code> — и сортировка поехала;</li>
+<li><code>NULL</code> в PostgreSQL при <code>asc</code> идут <strong>в конце</strong>, при <code>desc</code> — <strong>в начале</strong> (в отличие от Oracle/MySQL, где наоборот). Управляется явно: <code>order by поле asc nulls first</code>.</li>
+</ul>
+<div class="note">
+<p>Без <code>ORDER BY</code> порядок строк <strong>не гарантирован</strong> вообще. Даже если сейчас данные возвращаются «по порядку вставки», после любого <code>join</code>, параллельного плана или переиндексации он может измениться. Если порядок важен — сортируй явно.</p>
+</div>
+<h2 id="limit-первые-n-строк">LIMIT: первые N строк</h2>
+<div class="sourceCode" id="cb10"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> order_time <span class="kw">desc</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">limit</span> <span class="dv">10</span>;          <span class="co">-- последние 10 заказов</span></span></code></pre></div>
+<p><code>limit</code> без <code>order by</code> — лотерея: «первые 10» из какого порядка?</p>
+<p>Есть ещё <code>offset</code>:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> skytaxi.order_list</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> order_time</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a> <span class="kw">limit</span> <span class="dv">10</span> offset <span class="dv">20</span>;   <span class="co">-- пропустить 20, взять следующие 10</span></span></code></pre></div>
+<p>Для пагинации это работает, но на больших данных медленно. В аналитике <code>offset</code> почти не нужен.</p>
+<h2 id="как-выглядит-нормальный-запрос">Как выглядит нормальный запрос</h2>
+<p>Плохо:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> skytaxi.order_list</span></code></pre></div>
+<p>Хорошо:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   id_order</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>       , order_time</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>       , amt_payment</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span>   order_time <span class="op">&gt;=</span> <span class="st">&#39;2021-07-01&#39;</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> order_time</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">limit</span>   <span class="dv">100</span>;</span></code></pre></div>
+<p>Разница не в синтаксисе, а в том, что второй запрос отвечает на конкретный вопрос. Правило: <strong>перед тем как писать, сформулируй вопрос словами</strong>. «Дай мне 100 заказов с июля, по порядку» — уже почти готовый <code>SQL</code>.</p>
+<h2 id="проверь-себя">Проверь себя</h2>
+<div class="task">
+<p><strong>1.</strong> Почему запрос <code>select name_city as city from skytaxi.city_dict where city = 'Казань'</code> не выполнится?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Потому что <code>WHERE</code> выполняется раньше <code>SELECT</code>, и алиас <code>city</code> в этот момент ещё не существует. Нужно <code>where name_city = 'Казань'</code>. А вот <code>order by city</code> сработает.
+</details>
+</div>
+<div class="task">
+<p><strong>2.</strong> Что вернёт <code>select distinct id_city, id_tariff from skytaxi.order_list</code>?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Уникальные комбинации «город + тариф», которые встречаются в заказах. Не список городов и не список тарифов.
+</details>
+</div>
+<div class="task">
+<p><strong>3.</strong> Как достать 5 самых дорогих заказов, и почему без <code>order by</code> это не сработает?</p>
+<details>
+<summary>
+Ответ
+</summary>
+<code>select * from skytaxi.order_list order by amt_payment desc limit 5;</code> Без <code>order by</code> база вправе вернуть любые 5 строк — «самые дорогие» она не знает.
+</details>
+</div>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="01-schema.html"><span class="pager-label">← Назад</span><span class="pager-title">База данных и схема</span></a><a class="pager-item next" href="03-where.html"><span class="pager-label">Дальше →</span><span class="pager-title">WHERE: фильтр и NULL</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

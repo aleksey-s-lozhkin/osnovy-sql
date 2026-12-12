@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рамка окна и скользящее · Основы SQL</title>
+<meta name="description" content="Рамка окна и скользящее">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link active" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="рамка-окна-и-скользящее-среднее">08. Рамка окна и скользящее среднее</h1>
+<p><code>PARTITION BY</code> отвечает на вопрос «где считаем», <code>ORDER BY</code> — «в каком порядке». <strong>Рамка</strong> (<code>ROWS BETWEEN ...</code>) — «какие именно строки вокруг текущей берём в расчёт». Без рамки окно — вся группа; с рамкой — её кусок.</p>
+<h2 id="синтаксис-рамки">Синтаксис рамки</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>функция() <span class="kw">over</span> (</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">order</span> <span class="kw">by</span> столбец</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">rows</span> <span class="kw">between</span> <span class="op">&lt;</span>начало<span class="op">&gt;</span> <span class="kw">and</span> <span class="op">&lt;</span>конец<span class="op">&gt;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p>Границы:</p>
+<table>
+<thead>
+<tr>
+<th>Граница</th>
+<th>Значит</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unbounded preceding</code></td>
+<td>от первой строки группы</td>
+</tr>
+<tr>
+<td><code>n preceding</code></td>
+<td>n строк назад</td>
+</tr>
+<tr>
+<td><code>current row</code></td>
+<td>текущая строка</td>
+</tr>
+<tr>
+<td><code>n following</code></td>
+<td>n строк вперёд</td>
+</tr>
+<tr>
+<td><code>unbounded following</code></td>
+<td>до последней строки</td>
+</tr>
+</tbody>
+</table>
+<p>Например, «две предыдущие и текущая»:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">avg</span>(x) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> dt <span class="kw">rows</span> <span class="kw">between</span> <span class="dv">2</span> <span class="kw">preceding</span> <span class="kw">and</span> <span class="kw">current</span> <span class="kw">row</span>)</span></code></pre></div>
+<h2 id="накопительная-сумма">Накопительная сумма</h2>
+<p>Без рамки, но с <code>order by</code>, окно по умолчанию — «от начала до текущей строки». Поэтому</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   date_trunc(<span class="st">&#39;month&#39;</span>, date_loan:<span class="ch">:date</span>) <span class="kw">as</span> month_credit</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">sum</span>(amt_loan)                        <span class="kw">as</span> amt_loan</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">sum</span>(<span class="fu">sum</span>(amt_loan)) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> date_trunc(<span class="st">&#39;month&#39;</span>, date_loan:<span class="ch">:date</span>))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>                                              <span class="kw">as</span> cumulative</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skybank.late_collection_clients</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> month_credit</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> month_credit;</span></code></pre></div>
+<p>даёт кумулятивную (нарастающую) сумму: в каждой строке — сумма всех месяцев до текущего включительно.</p>
+<div class="trap">
+<p>Это же поведение — причина «странных» оконных сумм: написал <code>sum(x) over (order by dt)</code> и ждёшь сумму по всей группе, а получил накопительную. Если нужна сумма по всей группе без накопления — либо убери <code>order by</code> из окна, либо задай рамку явно: <code>over (partition by g order by dt rows between unbounded preceding and unbounded following)</code>.</p>
+</div>
+<h2 id="скользящее-среднее-задача">Скользящее среднее: задача</h2>
+<p>Есть ряд «сумма выданных кредитов по месяцам». Он прыгает — хочется сгладить.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> monthly <span class="kw">as</span> (</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> date_trunc(<span class="st">&#39;month&#39;</span>, date_loan:<span class="ch">:date</span>) <span class="kw">as</span> month_credit,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>           <span class="fu">sum</span>(amt_loan)                        <span class="kw">as</span> amt_loan</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>      <span class="kw">from</span> skybank.late_collection_clients</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>     <span class="kw">group</span> <span class="kw">by</span> month_credit</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   month_credit</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>       , amt_loan</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">avg</span>(amt_loan) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> month_credit</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>                             <span class="kw">rows</span> <span class="kw">between</span> <span class="dv">2</span> <span class="kw">preceding</span> <span class="kw">and</span> <span class="kw">current</span> <span class="kw">row</span>) <span class="kw">as</span> ma_3</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">avg</span>(amt_loan) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> month_credit</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>                             <span class="kw">rows</span> <span class="kw">between</span> <span class="dv">6</span> <span class="kw">preceding</span> <span class="kw">and</span> <span class="kw">current</span> <span class="kw">row</span>) <span class="kw">as</span> ma_7</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">avg</span>(amt_loan) <span class="kw">over</span> ()                                        <span class="kw">as</span> avg_all</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   monthly</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> month_credit;</span></code></pre></div>
+<p>Что здесь что:</p>
+<ul>
+<li><code>ma_3</code> — среднее за 3 месяца (2 предыдущих + текущий);</li>
+<li><code>ma_7</code> — среднее за 7 месяцев;</li>
+<li><code>avg_all</code> — среднее по всему ряду (пустое окно <code>over ()</code>), горизонтальная линия для сравнения.</li>
+</ul>
+<p>Результат на данных курса (первые месяцы):</p>
+<table>
+<thead>
+<tr>
+<th>month_credit</th>
+<th>amt_loan</th>
+<th>ma_3</th>
+<th>ma_7</th>
+<th>avg_all</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2018-04-01</td>
+<td>21 710 000</td>
+<td>21 710 000</td>
+<td>21 710 000</td>
+<td>34 177 894,74</td>
+</tr>
+<tr>
+<td>2018-05-01</td>
+<td>25 500 000</td>
+<td>23 605 000</td>
+<td>23 605 000</td>
+<td>34 177 894,74</td>
+</tr>
+<tr>
+<td>2018-06-01</td>
+<td>33 400 000</td>
+<td>26 870 000</td>
+<td>26 870 000</td>
+<td>34 177 894,74</td>
+</tr>
+<tr>
+<td>2018-07-01</td>
+<td>28 140 000</td>
+<td>29 013 333,33</td>
+<td>27 187 500</td>
+<td>34 177 894,74</td>
+</tr>
+</tbody>
+</table>
+<p>Проверь руками первую строку <code>ma_3</code> для июля: <code>(25 500 000 + 33 400 000 + 28 140 000) / 3 = 29 013 333,33</code>. Сходится.</p>
+<h2 id="двустороннее-скользящее-среднее">Двустороннее скользящее среднее</h2>
+<p>Если ряд исторический и «будущее» известно, окно можно центрировать:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">avg</span>(amt_loan) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> month_credit</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">rows</span> <span class="kw">between</span> <span class="dv">3</span> <span class="kw">preceding</span> <span class="kw">and</span> <span class="dv">3</span> <span class="kw">following</span>) <span class="kw">as</span> ma_7_2side</span></code></pre></div>
+<p>Окно — 3 назад + текущая + 3 вперёд = 7 точек. Оно лучше показывает «локальный уровень», потому что не отстаёт от ряда на полокна. Но для прогноза непригодно: в последних строках будущих значений нет.</p>
+<h2 id="ловушка-первые-n-значений-неправильные">Ловушка: первые N значений «неправильные»</h2>
+<div class="trap">
+<p>В <code>ma_3</code> первая строка — это среднее по одной точке, вторая — по двум. Формально функция их посчитает, но <strong>содержательно они не сравнимы</strong> с остальными: окно ещё не набралось. Первое корректное значение <code>ma_3</code> — третья строка, <code>ma_7</code> — седьмая.</p>
+</div>
+<p>Что с этим делать (выбери осознанно и напиши в выводах):</p>
+<ul>
+<li>оставить как есть, но не интерпретировать первые N−1 точек;</li>
+<li>обнулить их: <code>case when row_number() over (order by month_credit) &gt;= 3 then ma_3 end</code>;</li>
+<li>начать график с N-й точки.</li>
+</ul>
+<p>Преподаватель на слайдах отдельно предупреждает: «первые n значений для ma_n теряются». Это же — типовой пункт, за который снимают баллы, если сделать вид, что всё корректно.</p>
+<h2 id="rows-vs-range">ROWS vs RANGE</h2>
+<p><code>rows</code> считает <strong>физические строки</strong>, <code>range</code> — <strong>значения</strong> сортировочного столбца.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- 7 физических строк</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">rows</span> <span class="kw">between</span> <span class="dv">6</span> <span class="kw">preceding</span> <span class="kw">and</span> <span class="kw">current</span> <span class="kw">row</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co">-- все строки, у которых дата в пределах 6 дней назад</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">range</span> <span class="kw">between</span> <span class="dt">interval</span> <span class="st">&#39;6 days&#39;</span> <span class="kw">preceding</span> <span class="kw">and</span> <span class="kw">current</span> <span class="kw">row</span></span></code></pre></div>
+<p>Для месячного ряда без пропусков разницы нет. Для дневного ряда с пропусками (выходные, праздники) <code>rows</code> даст «7 наблюдений», а <code>range</code> — «7 дней». Выбор зависит от смысла метрики.</p>
+<h2 id="считаем-долю-и-накопленную-долю">Считаем долю и накопленную долю</h2>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   month_credit</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>       , amt_loan</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">round</span>(<span class="fl">100.0</span> <span class="op">*</span> amt_loan <span class="op">/</span> <span class="fu">sum</span>(amt_loan) <span class="kw">over</span> (), <span class="dv">1</span>)                      <span class="kw">as</span> доля_проц</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">round</span>(<span class="fl">100.0</span> <span class="op">*</span> <span class="fu">sum</span>(amt_loan) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> month_credit)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>               <span class="op">/</span> <span class="fu">sum</span>(amt_loan) <span class="kw">over</span> (), <span class="dv">1</span>)                                       <span class="kw">as</span> накопл_проц</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   monthly</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> month_credit;</span></code></pre></div>
+<p>Второй столбец — ABC-анализ/Парето в чистом виде: «сколько процентов выручки набрали к этому месяцу».</p>
+<h2 id="проверь-себя">Проверь себя</h2>
+<div class="task">
+<p><strong>1.</strong> Чем <code>rows between 2 preceding and current row</code> отличается от <code>over (order by dt)</code>?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Ничем по смыслу: без явной рамки <code>order by</code> даёт рамку «от начала группы до текущей строки». Явная рамка из 3 строк — это уже скользящее окно, а не накопление.
+</details>
+</div>
+<div class="task">
+<p><strong>2.</strong> Почему в <code>ma_7</code> первые шесть значений нельзя сравнивать с остальными?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Окно ещё не набрало 7 точек — среднее считается по 1, 2, … 6 значениям, поэтому оно скачет и не отражает сглаженный уровень.
+</details>
+</div>
+<div class="task">
+<p><strong>3.</strong> Как посчитать сумму по всей группе, не накапливая?</p>
+<details>
+<summary>
+Ответ
+</summary>
+<code>sum(x) over (partition by g)</code> — без <code>order by</code>. Если <code>order by</code> нужен для других функций, задай рамку <code>rows between unbounded preceding and unbounded following</code>.
+</details>
+</div>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="07-window.html"><span class="pager-label">← Назад</span><span class="pager-title">Оконные функции</span></a><a class="pager-item next" href="09-date.html"><span class="pager-label">Дальше →</span><span class="pager-title">Даты, строки, CASE</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

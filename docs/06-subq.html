@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подзапросы, CTE, UNION · Основы SQL</title>
+<meta name="description" content="Подзапросы, CTE, UNION">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link active" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="подзапросы-cte-и-union">06. Подзапросы, CTE и UNION</h1>
+<p>Когда ответ нельзя получить одним проходом, запрос вкладывают в запрос. Здесь три инструмента: <strong>подзапрос</strong>, <strong>CTE</strong> (<code>WITH</code>) и <strong>UNION</strong>.</p>
+<h2 id="подзапрос-в-from-производная-таблица">Подзапрос в FROM («производная таблица»)</h2>
+<p>Самое частое: сначала посчитать агрегат, потом что-то с ним сделать.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> (</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">select</span> date_trunc(<span class="st">&#39;month&#39;</span>, order_time) <span class="kw">as</span> <span class="dt">month</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>               <span class="fu">sum</span>(amt_payment)              <span class="kw">as</span> revenue</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>          <span class="kw">from</span> skytaxi.order_list</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>         <span class="kw">group</span> <span class="kw">by</span> <span class="dt">month</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>       ) t</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>;</span></code></pre></div>
+<p>Внутренний запрос — это таблица, у которой обязательно должен быть алиас (<code>t</code>). Без него PostgreSQL скажет «subquery in FROM must have an alias».</p>
+<p>Именно так строятся скользящие средние: сначала месячный ряд, потом окно поверх него.</p>
+<h2 id="скалярный-подзапрос">Скалярный подзапрос</h2>
+<p>Возвращает ровно одно значение (одна строка, один столбец) — его можно ставить в <code>SELECT</code>, <code>WHERE</code>, <code>HAVING</code> как обычное число.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> id_order, amt_payment</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span> amt_payment <span class="op">&gt;</span> (<span class="kw">select</span> <span class="fu">avg</span>(amt_payment) <span class="kw">from</span> skytaxi.order_list);</span></code></pre></div>
+<p>Читается: «заказы дороже среднего чека». Если подзапрос вернёт больше одной строки — ошибка «more than one row returned by a subquery».</p>
+<h2 id="in-exists-not-exists">IN, EXISTS, NOT EXISTS</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- клиенты, у которых есть хотя бы одна покупка</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.clients c</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span> <span class="kw">exists</span> (<span class="kw">select</span> <span class="dv">1</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>                 <span class="kw">from</span> skycinema.orders o</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>                <span class="kw">where</span> o.id_client <span class="op">=</span> c.id_client);</span></code></pre></div>
+<p><code>EXISTS</code> проверяет сам факт наличия строки и обычно быстрее <code>IN</code> на больших данных. <code>NOT EXISTS</code> — предпочтительный способ сказать «кого нет», потому что <code>NOT IN</code> ломается на NULL (см. <a href="03-where.html">WHERE</a>).</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- клиенты без покупок</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.clients c</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span> <span class="kw">not</span> <span class="kw">exists</span> (<span class="kw">select</span> <span class="dv">1</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>                     <span class="kw">from</span> skycinema.orders o</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">where</span> o.id_client <span class="op">=</span> c.id_client);</span></code></pre></div>
+<h2 id="коррелированный-подзапрос">Коррелированный подзапрос</h2>
+<p>Подзапрос, который ссылается на строку внешнего запроса (<code>c.id_client</code> выше), называется <strong>коррелированным</strong>. Он выполняется как бы «для каждой строки снаружи». Это нормально, но на больших таблицах может быть медленно — часто переписывается через <code>JOIN</code> + <code>GROUP BY</code>.</p>
+<h2 id="cte-with">CTE: WITH</h2>
+<p>CTE — это именованный подзапрос, вынесенный наверх. Читается сверху вниз, как сценарий.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> monthly <span class="kw">as</span> (</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> date_trunc(<span class="st">&#39;month&#39;</span>, order_time) <span class="kw">as</span> <span class="dt">month</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>           <span class="fu">sum</span>(amt_payment)                <span class="kw">as</span> revenue</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>      <span class="kw">from</span> skytaxi.order_list</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>     <span class="kw">group</span> <span class="kw">by</span> <span class="dt">month</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="dt">month</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>       revenue,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>       revenue <span class="op">-</span> <span class="fu">lag</span>(revenue) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>) <span class="kw">as</span> delta</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> monthly</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> <span class="dt">month</span>;</span></code></pre></div>
+<p>Несколько CTE — через запятую:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> orders <span class="kw">as</span> (</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> skytaxi.order_list</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>     <span class="kw">where</span> order_time <span class="op">&gt;=</span> <span class="st">&#39;2021-01-01&#39;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>),</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>by_city <span class="kw">as</span> (</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> id_city, <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> cnt, <span class="fu">sum</span>(amt_payment) <span class="kw">as</span> revenue</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>      <span class="kw">from</span> orders</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>     <span class="kw">group</span> <span class="kw">by</span> id_city</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> c.name_city, b.cnt, b.revenue</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> by_city b</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>       <span class="kw">join</span> skytaxi.city_dict c <span class="kw">on</span> b.id_city <span class="op">=</span> c.id_city</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> b.revenue <span class="kw">desc</span>;</span></code></pre></div>
+<div class="tip">
+<p><code>WITH</code> — не про производительность, а про <strong>читаемость</strong>. Правило: если запрос не влезает в голову целиком, разбей его на CTE и назови каждый по смыслу (<code>base_orders</code>, <code>monthly</code>, <code>with_prev</code>). Такой запрос можно защищать, не вспоминая, что где было.</p>
+</div>
+<h2 id="union-и-union-all">UNION и UNION ALL</h2>
+<p><code>UNION</code> склеивает результаты <strong>по вертикали</strong> (строки одного запроса + строки другого). Столбцы должны совпадать по количеству и типам.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="st">&#39;trial&#39;</span> <span class="kw">as</span> <span class="kw">segment</span>, <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">from</span> skycinema.client_sign_up <span class="kw">where</span> is_trial</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">union</span> <span class="kw">all</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="st">&#39;paid&#39;</span>,            <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">from</span> skycinema.client_sign_up <span class="kw">where</span> <span class="kw">not</span> is_trial;</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>UNION</code></th>
+<th><code>UNION ALL</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>дубли</td>
+<td>удаляет</td>
+<td>сохраняет</td>
+</tr>
+<tr>
+<td>скорость</td>
+<td>медленнее (сортировка)</td>
+<td>быстрее</td>
+</tr>
+<tr>
+<td>когда</td>
+<td>нужно уникальное</td>
+<td>почти всегда</td>
+</tr>
+</tbody>
+</table>
+<div class="warn">
+<p><code>UNION</code> удаляет дубли <strong>по всей строке</strong>. Если ты склеиваешь «выручка по месяцам из двух систем» и в обеих есть март с одинаковой суммой — одна строка исчезнет. Это не то, чего ты хотел. По умолчанию — <code>union all</code>.</p>
+</div>
+<h2 id="типовой-пайплайн-курсового">Типовой пайплайн курсового</h2>
+<p>Почти любой курсовой запрос — это лестница:</p>
+<pre><code>1. base     — сырые строки за нужный период, только нужные столбцы
+2. joined   — приклеили словари, получили человеческие названия
+3. agg      — сгруппировали до нужного уровня (месяц × сегмент)
+4. window   — добавили сравнение с прошлым периодом / долю / ранг
+5. final    — отсортировали, обрезали, переименовали</code></pre>
+<p>Каждый шаг — отдельный CTE. Такой запрос легко отлаживать: запускаешь по кусочку (<code>select * from base limit 10</code>) и смотришь, где поехало.</p>
+<div class="note">
+<p>Отладка CTE: закомментируй финальный <code>select</code> и поставь <code>select * from &lt;последний_cte&gt; limit 20</code>. PostgreSQL выполняет только то, что нужно финальному запросу, поэтому «промежуточные» результаты видны только так.</p>
+</div>
+<h2 id="проверь-себя">Проверь себя</h2>
+<div class="task">
+<p><strong>1.</strong> Чем <code>union</code> отличается от <code>join</code>?</p>
+<details>
+<summary>
+Ответ
+</summary>
+<code>join</code> склеивает таблицы <strong>по горизонтали</strong> (добавляет столбцы по ключу), <code>union</code> — <strong>по вертикали</strong> (добавляет строки). У них разные задачи.
+</details>
+</div>
+<div class="task">
+<p><strong>2.</strong> Почему <code>not in (select id from t)</code> может вернуть пустой результат, а <code>not exists</code> — нет?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Если в подзапросе есть NULL, <code>x not in (..., NULL, ...)</code> даёт NULL вместо true, и ни одна строка не проходит. <code>not exists</code> проверяет наличие строки и с NULL работает корректно.
+</details>
+</div>
+<div class="task">
+<p><strong>3.</strong> Зачем нужен алиас у подзапроса в <code>FROM</code>?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Это обязательное требование синтаксиса: производная таблица должна иметь имя, чтобы к её столбцам можно было обращаться.
+</details>
+</div>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="05-join.html"><span class="pager-label">← Назад</span><span class="pager-title">JOIN: склейка таблиц</span></a><a class="pager-item next" href="07-window.html"><span class="pager-label">Дальше →</span><span class="pager-title">Оконные функции</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

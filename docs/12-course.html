@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Курсовой: план работы · Основы SQL</title>
+<meta name="description" content="Курсовой: план работы">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link active" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="курсовой-план-работы">12. Курсовой: план работы</h1>
+<p>Страница-каркас. Как только пришлёшь условие — заменим общие шаги на конкретные вопросы и таблицы. Но структура работы от задания почти не зависит.</p>
+<h2 id="как-читать-задание">Как читать задание</h2>
+<p>Курсовой обычно состоит из двух частей:</p>
+<ol type="1">
+<li><strong>Список вопросов</strong> («посчитайте X, сравните Y, сделайте вывод Z»).</li>
+<li><strong>Описание данных</strong> (схема, таблицы, иногда глоссарий полей).</li>
+</ol>
+<p>Читать надо в обратном порядке: сначала данные, потом вопросы. Потому что половина вопросов после взгляда на схему становится очевидной, а половина — уточняется.</p>
+<h2 id="шаг-1.-инвентаризация-данных-30-минут">Шаг 1. Инвентаризация данных (30 минут)</h2>
+<p>Выпиши себе таблицу:</p>
+<table>
+<thead>
+<tr>
+<th>Таблица</th>
+<th>Зерно (1 строка = ?)</th>
+<th>Ключи</th>
+<th>Что важно</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>order_list</code></td>
+<td>один заказ</td>
+<td><code>id_order</code></td>
+<td><code>amt_payment</code>, <code>order_time</code></td>
+</tr>
+<tr>
+<td><code>city_dict</code></td>
+<td>один город</td>
+<td><code>id_city</code></td>
+<td>название</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Зерно строки</strong> — самый важный столбец этой таблицы. «Одна строка = один заказ» или «одна строка = одна позиция заказа» — от этого зависит вообще всё: и суммы, и <code>COUNT</code>, и дубли после join.</p>
+<p>Проверки, которые стоит прогнать сразу:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- сколько строк и сколько уникальных ключей</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> <span class="kw">rows</span>, <span class="fu">count</span>(<span class="kw">distinct</span> id_order) <span class="kw">as</span> uniq <span class="kw">from</span> skytaxi.order_list;</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">-- есть ли дубли по предполагаемому ключу</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> id_order, <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">from</span> skytaxi.order_list</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> id_order <span class="kw">having</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="op">&gt;</span> <span class="dv">1</span>;</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">-- диапазон дат</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">min</span>(order_time), <span class="fu">max</span>(order_time) <span class="kw">from</span> skytaxi.order_list;</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">-- есть ли NULL в важных полях</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">filter</span> (<span class="kw">where</span> amt_payment <span class="kw">is</span> <span class="kw">null</span>) <span class="kw">as</span> null_amt <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
+<div class="tip">
+<p>Это не «подготовка», это уже половина работы. После инвентаризации ты знаешь, где данные грязные, и не будешь потом удивляться, почему сумма не сходится.</p>
+</div>
+<h2 id="шаг-2.-декомпозиция-вопросов">Шаг 2. Декомпозиция вопросов</h2>
+<p>Каждый вопрос задания разложи на четыре поля:</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Вопрос из задания</th>
+<th>Что считаем</th>
+<th>Из чего</th>
+<th>Как</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«Выручка по месяцам»</td>
+<td><code>sum(amt)</code> по месяцам</td>
+<td><code>order_list</code></td>
+<td><code>date_trunc</code> + <code>group by</code></td>
+</tr>
+<tr>
+<td>«Изменилась ли структура»</td>
+<td>доли категорий</td>
+<td>+ <code>tariff_dict</code></td>
+<td>окно <code>sum() over ()</code></td>
+</tr>
+<tr>
+<td>«Кто лучший партнёр»</td>
+<td>топ по выручке</td>
+<td>+ <code>partner</code></td>
+<td><code>row_number()</code></td>
+</tr>
+</tbody>
+</table>
+<p>Если не можешь заполнить «Из чего» — не хватает данных, и это надо явно написать в работе (иногда это и есть правильный ответ).</p>
+<h2 id="шаг-3.-пишем-запросы-по-одному">Шаг 3. Пишем запросы по одному</h2>
+<p>Правила, которые экономят часы:</p>
+<ol type="1">
+<li><strong>Один вопрос — один запрос.</strong> Не пытайся одним запросом ответить на три вопроса.</li>
+<li><strong>Сначала без красоты.</strong> <code>select *</code> на промежуточном этапе — нормально, чтобы увидеть данные.</li>
+<li><strong>Проверяй на маленьком срезе.</strong> <code>where order_time &gt;= '2021-01-01' and ... limit 100</code> выполняется мгновенно, ошибку видно сразу.</li>
+<li><strong>Сохраняй в файл.</strong> <code>queries.sql</code> с комментариями <code>-- Задача 3</code>. На защите это спасение.</li>
+</ol>
+<h2 id="шаг-4.-сверка">Шаг 4. Сверка</h2>
+<p>Для каждой ключевой цифры — второй способ:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Первый способ</th>
+<th>Второй способ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sum(x) group by month</code></td>
+<td>сумма всех месяцев = <code>sum(x)</code> по всей таблице</td>
+</tr>
+<tr>
+<td><code>count(*)</code></td>
+<td><code>count(1)</code> / сумма единиц</td>
+</tr>
+<tr>
+<td>оконный итог</td>
+<td><code>GROUP BY</code> + join</td>
+</tr>
+<tr>
+<td>доля</td>
+<td>сумма долей = 100%</td>
+</tr>
+</tbody>
+</table>
+<p>Если два способа дали разные числа — почти всегда виноват join, который размножил строки.</p>
+<h2 id="шаг-5.-выводы">Шаг 5. Выводы</h2>
+<p>Структура абзаца вывода:</p>
+<ol type="1">
+<li><strong>Что посчитали</strong> — одной фразой.</li>
+<li><strong>Что получилось</strong> — числа, но не все, а 2–3 ключевых.</li>
+<li><strong>Что это значит</strong> — интерпретация для бизнеса.</li>
+<li><strong>Насколько можно верить</strong> — ограничения (неполный период, мало данных, артефакт делителя).</li>
+</ol>
+<div class="trap">
+<p>«Выручка выросла на 12%» — не вывод. Вывод: «выручка выросла на 12% в основном за счёт сегмента X, при этом средний чек упал на 4% — рост держится на объёме, а не на цене».</p>
+</div>
+<h2 id="шаг-6.-оформление">Шаг 6. Оформление</h2>
+<p>Что обычно требуется сдать:</p>
+<ul>
+<li>файл с запросами (с комментариями, по задачам);</li>
+<li>скриншоты/таблицы результатов;</li>
+<li>текстовые выводы по каждому вопросу;</li>
+<li>иногда — презентация или docx.</li>
+</ul>
+<p>Договоримся о формате, когда увидим требования. Скорее всего, соберём <code>.docx</code>/<code>.pdf</code> как в домашках: я подготовлю сборку, ты проверишь содержание.</p>
+<h2 id="что-мне-прислать-чтобы-начать">Что мне прислать, чтобы начать</h2>
+<p>Любой из вариантов:</p>
+<ol type="1">
+<li><strong>Текст задания</strong> — скопируй из личного кабинета и вставь в чат.</li>
+<li><strong>PDF</strong> — <code>Cmd+P</code> → «Сохранить как PDF», положи в папку проекта.</li>
+<li><strong>Скриншоты</strong> — тоже подойдут, я читаю картинки.</li>
+</ol>
+<p>Плюс, если есть:</p>
+<ul>
+<li>описание схемы (какие таблицы, какие поля);</li>
+<li>критерии оценки (если показывают);</li>
+<li>дедлайн и формат сдачи.</li>
+</ul>
+<div class="note">
+<p>Ссылку на платформу я открыть не могу — там нужна твоя авторизация, страница отдаёт пустой каркас без логина. Поэтому задание нужно текстом или файлом.</p>
+</div>
+<h2 id="черновик-структуры-ответа">Черновик структуры ответа</h2>
+<p>Пока задание не пришло, вот скелет, который подходит почти под любой курсовой:</p>
+<pre><code>1. Введение: какие данные, период, что проверяем.
+2. Инвентаризация: таблицы, зерно, ключи, ограничения данных.
+3. Ответы по вопросам (каждый — запрос + результат + вывод).
+4. Проверки: как убедились, что цифры верные.
+5. Итоговые выводы и рекомендации.
+6. Приложение: полный код запросов.</code></pre>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="11-practice.html"><span class="pager-label">← Назад</span><span class="pager-title">Практика с ответами</span></a><span></span></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

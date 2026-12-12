@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WHERE: фильтр и NULL · Основы SQL</title>
+<meta name="description" content="WHERE: фильтр и NULL">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link active" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="where-фильтр-и-null">03. WHERE: фильтр и NULL</h1>
+<p><code>WHERE</code> оставляет только те строки, для которых условие истинно. Звучит просто, но здесь живут две самые дорогие ошибки аналитика: <strong>неверная логика условий</strong> и <strong>NULL</strong>.</p>
+<h2 id="сравнения">Сравнения</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span> amt_payment <span class="op">&gt;</span> <span class="dv">500</span>;</span></code></pre></div>
+<p>Операторы: <code>=</code>, <code>&lt;&gt;</code> (или <code>!=</code>), <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code>. Строки сравниваются лексикографически, даты — хронологически.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> name_city <span class="op">=</span> <span class="st">&#39;Казань&#39;</span>          <span class="co">-- строки в одинарных кавычках</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> order_time <span class="op">&gt;=</span> <span class="st">&#39;2021-07-01&#39;</span>    <span class="co">-- дата в ISO-формате</span></span></code></pre></div>
+<div class="warn">
+<p>Двойные кавычки в SQL — это <strong>идентификатор</strong> (имя столбца/таблицы), а не строка. <code>where name_city = "Казань"</code> база попытается понять как «столбец с именем Казань» и упадёт. Строки — только в одинарных кавычках.</p>
+</div>
+<h2 id="and-or-not-и-приоритет">AND, OR, NOT и приоритет</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> name_city <span class="op">=</span> <span class="st">&#39;Казань&#39;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">and</span> (amt_payment <span class="op">&gt;</span> <span class="dv">500</span> <span class="kw">or</span> is_trial <span class="op">=</span> <span class="kw">true</span>)</span></code></pre></div>
+<p><code>AND</code> связывает крепче <code>OR</code>. Поэтому</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- заказы в Казани ИЛИ в Тюмени, дороже 500</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> name_city <span class="op">=</span> <span class="st">&#39;Казань&#39;</span> <span class="kw">or</span> name_city <span class="op">=</span> <span class="st">&#39;Тюмень&#39;</span> <span class="kw">and</span> amt_payment <span class="op">&gt;</span> <span class="dv">500</span></span></code></pre></div>
+<p>читается как «Казань (любые) ИЛИ (Тюмень и дороже 500)» — скорее всего не то, что хотели. Скобки обязательны, когда смешиваешь <code>and</code>/<code>or</code>.</p>
+<p>То же условие чище пишется через <code>IN</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> name_city <span class="kw">in</span> (<span class="st">&#39;Казань&#39;</span>, <span class="st">&#39;Тюмень&#39;</span>) <span class="kw">and</span> amt_payment <span class="op">&gt;</span> <span class="dv">500</span></span></code></pre></div>
+<h2 id="between-in-like">BETWEEN, IN, LIKE</h2>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- диапазон, включительно с обеих сторон</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> amt_payment <span class="kw">between</span> <span class="dv">100</span> <span class="kw">and</span> <span class="dv">500</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co">-- перечисление</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> id_tariff <span class="kw">in</span> (<span class="dv">1</span>, <span class="dv">3</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co">-- шаблон: % — любое количество символов, _ — ровно один</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> name_city <span class="kw">like</span> <span class="st">&#39;К%&#39;</span>          <span class="co">-- начинается на К</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> name_city ilike <span class="st">&#39;к%&#39;</span>         <span class="co">-- то же, но без учёта регистра (PostgreSQL)</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> name_city <span class="kw">like</span> <span class="st">&#39;_азань&#39;</span>      <span class="co">-- ровно 6 символов, второй — &#39;а&#39;</span></span></code></pre></div>
+<div class="trap">
+<p><code>between</code> с датами. <code>where order_time between '2021-07-01' and '2021-07-31'</code> <strong>не включает</strong> заказы 31 июля после 00:00, потому что <code>'2021-07-31'</code> — это полночь. Надёжнее:</p>
+<p><code>where order_time &gt;= '2021-07-01' and order_time &lt; '2021-08-01'</code></p>
+</div>
+<h2 id="null-это-не-ноль-и-не-пустая-строка">NULL — это не ноль и не пустая строка</h2>
+<p><code>NULL</code> — «значение неизвестно». Поэтому:</p>
+<ul>
+<li><code>null = null</code> → <strong>не true</strong>, а <code>NULL</code> (неизвестно, равны ли два неизвестных);</li>
+<li><code>null &lt;&gt; 5</code> → тоже <code>NULL</code>;</li>
+<li><code>where поле = null</code> не вернёт <strong>ничего</strong>. Только <code>is null</code> / <code>is not null</code>.</li>
+</ul>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> partner <span class="kw">is</span> <span class="kw">null</span>          <span class="co">-- партнёра нет</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> partner <span class="kw">is</span> <span class="kw">not</span> <span class="kw">null</span></span></code></pre></div>
+<p>Логика здесь трёхзначная: <code>true</code>, <code>false</code>, <code>NULL</code>. И <code>WHERE</code> оставляет только <code>true</code>. <code>NULL</code> ведёт себя как «нет».</p>
+<div class="trap">
+<p><strong><code>NOT IN</code> + NULL = пустой результат.</strong> Если в подзапросе есть хотя бы один <code>NULL</code>, <code>where id not in (select id from t)</code> не вернёт ни одной строки. Причина: <code>id &lt;&gt; NULL</code> даёт <code>NULL</code>, а не <code>true</code>. Лечится <code>NOT EXISTS</code> или <code>not in (... where id is not null)</code>.</p>
+</div>
+<div class="trap">
+<p><strong><code>COUNT(поле)</code> не считает NULL.</strong> <code>count(*)</code> считает строки, <code>count(partner)</code> — только непустые значения. Отсюда «всего 1000 заказов, а с партнёром — 400» — это не баг.</p>
+</div>
+<h2 id="coalesce-и-nullif">COALESCE и NULLIF</h2>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- первое не-NULL значение; NULL → 0</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">coalesce</span>(partner, <span class="st">&#39;без партнёра&#39;</span>) <span class="kw">as</span> partner</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.client_sign_up;</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co">-- NULLIF(a, b): NULL, если a = b. Классика — защита от деления на ноль</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">sum</span>(amt) <span class="op">/</span> <span class="fu">nullif</span>(<span class="fu">count</span>(<span class="op">*</span>), <span class="dv">0</span>) <span class="kw">as</span> avg_check</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list;</span></code></pre></div>
+<h2 id="фильтр-по-датам-рабочий-шаблон">Фильтр по датам — рабочий шаблон</h2>
+<p>Почти в любом курсовом нужен «период». Держи под рукой:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> order_time <span class="op">&gt;=</span> <span class="st">&#39;2021-07-01&#39;</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">and</span> order_time <span class="op">&lt;</span>  <span class="st">&#39;2021-08-01&#39;</span>          <span class="co">-- весь июль, без ловушки с 31-м числом</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co">-- или через date_trunc, если фильтр по месяцу</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> date_trunc(<span class="st">&#39;month&#39;</span>, order_time) <span class="op">=</span> <span class="st">&#39;2021-07-01&#39;</span></span></code></pre></div>
+<p>Второй вариант читается лучше, но <strong>не использует индекс</strong> (функция от столбца). На учебных объёмах это неважно, в проде — важно.</p>
+<h2 id="порядок-и-читаемость">Порядок и читаемость</h2>
+<p><code>WHERE</code> пишут «лесенкой», по одному условию на строку:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   id_order, order_time, amt_payment</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span>   order_time <span class="op">&gt;=</span> <span class="st">&#39;2021-07-01&#39;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>   <span class="kw">and</span>   order_time <span class="op">&lt;</span>  <span class="st">&#39;2021-08-01&#39;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>   <span class="kw">and</span>   amt_payment <span class="op">&gt;</span> <span class="dv">0</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> order_time;</span></code></pre></div>
+<p>Такой запрос можно читать глазами и защищать на созвоне. Это и есть главный критерий «хороший SQL».</p>
+<h2 id="проверь-себя">Проверь себя</h2>
+<div class="task">
+<p><strong>1.</strong> Сколько строк вернёт <code>select * from t where x &lt;&gt; 5</code>, если в таблице 10 строк, из них 3 с <code>x = 5</code> и 2 с <code>x is null</code>?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Пять строк. Отсеются 3 строки с пятёркой и 2 с NULL (сравнение с NULL даёт NULL, а не true).
+</details>
+</div>
+<div class="task">
+<p><strong>2.</strong> Почему <code>where order_time between '2021-07-01' and '2021-07-31'</code> теряет часть июля?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Потому что <code>'2021-07-31'</code> приводится к <code>2021-07-31 00:00:00</code>, и всё, что позже этой полуночи, в диапазон не попадает. Правильно — <code>&lt; '2021-08-01'</code>.
+</details>
+</div>
+<div class="task">
+<p><strong>3.</strong> Как посчитать заказы без партнёра?</p>
+<details>
+<summary>
+Ответ
+</summary>
+<code>select count(*) from ... where partner is null;</code> — не <code>= null</code>.
+</details>
+</div>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="02-select.html"><span class="pager-label">← Назад</span><span class="pager-title">SELECT: что и откуда</span></a><a class="pager-item next" href="04-agg.html"><span class="pager-label">Дальше →</span><span class="pager-title">Агрегация и GROUP BY</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

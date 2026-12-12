@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>База данных и схема · Основы SQL</title>
+<meta name="description" content="База данных и схема">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link active" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="база-данных-и-схема">01. База данных и схема</h1>
+<p>Прежде чем писать <code>select</code>, надо понимать, по чему ты ходишь. Почти все ошибки в курсовых — не в синтаксисе, а в неверном представлении о данных: «я думал, что тут одна строка на клиента, а их пять».</p>
+<h2 id="таблица-строка-столбец">Таблица, строка, столбец</h2>
+<p>Реляционная база — это набор таблиц. Таблица — сетка: <strong>столбцы</strong> задают, <em>что</em> мы храним, <strong>строки</strong> — конкретные записи.</p>
+<pre><code>skytaxi.city_dict
+┌─────────┬────────────────┐
+│ id_city │ name_city      │   ← столбцы (поля)
+├─────────┼────────────────┤
+│ 1       │ Екатеринбург   │   ← строка
+│ 2       │ Казань         │   ← строка
+└─────────┴────────────────┘</code></pre>
+<p>У каждого столбца есть <strong>тип</strong>. В курсе встречаются в основном:</p>
+<table>
+<thead>
+<tr>
+<th>Тип</th>
+<th>Что хранит</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>integer</code> / <code>int</code></td>
+<td>целое</td>
+<td><code>id_order = 113330</code></td>
+</tr>
+<tr>
+<td><code>numeric(10,2)</code></td>
+<td>точное дробное (деньги!)</td>
+<td><code>amt_payment = 199.00</code></td>
+</tr>
+<tr>
+<td><code>real</code> / <code>double</code></td>
+<td>приблизительное дробное</td>
+<td>доли, проценты</td>
+</tr>
+<tr>
+<td><code>text</code> / <code>varchar</code></td>
+<td>строка</td>
+<td><code>'Бизнес'</code></td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>дата без времени</td>
+<td><code>'2023-01-15'</code></td>
+</tr>
+<tr>
+<td><code>timestamp</code></td>
+<td>дата + время</td>
+<td><code>'2021-07-23 19:24:29'</code></td>
+</tr>
+<tr>
+<td><code>boolean</code></td>
+<td><code>true</code> / <code>false</code></td>
+<td><code>is_trial</code></td>
+</tr>
+</tbody>
+</table>
+<div class="warn">
+<p>Деньги в <code>real</code>/<code>float</code> — источник расхождений в копейки. Если поле денежное, оно почти всегда <code>numeric</code>. И наоборот: если в поле с датой лежит <code>text</code> (так бывает в учебных схемах — например <code>skybank.late_collection_clients.date_loan</code>), его сначала приводят: <code>date_loan::date</code>.</p>
+</div>
+<h2 id="ключи-как-таблицы-связаны">Ключи: как таблицы связаны</h2>
+<p><strong>Первичный ключ (primary key)</strong> — столбец, который уникально определяет строку. Обычно <code>id_*</code>.</p>
+<p><strong>Внешний ключ (foreign key)</strong> — столбец, который ссылается на первичный ключ другой таблицы. Именно по нему делается <code>JOIN</code>.</p>
+<pre><code>skytaxi.order_list                    skytaxi.city_dict
+┌──────────┬─────────┬──────────┐     ┌─────────┬──────────────┐
+│ id_order │ id_city │ id_tariff│     │ id_city │ name_city    │
+├──────────┼─────────┼──────────┤     ├─────────┼──────────────┤
+│ 113330   │ 1       │ 3        │────▶│ 1       │ Екатеринбург │
+│ 111968   │ 1       │ 3        │     │ 2       │ Казань       │
+└──────────┴─────────┴──────────┘     └─────────┴──────────────┘
+             внешний ключ              первичный ключ</code></pre>
+<p>Связь «много заказов → один город» — это <strong>1:N</strong> (один ко многим). Такая связь и даёт дубли при <code>JOIN</code>: один город повторится столько раз, сколько у него заказов. Это нормально, но об этом надо помнить, когда считаешь <code>COUNT</code>.</p>
+<h2 id="зачем-нужны-таблицы-словари">Зачем нужны таблицы-словари</h2>
+<p><code>city_dict</code>, <code>tariff_dict</code>, <code>partner_dict</code>, <code>region_dict</code> — это <strong>справочники</strong>. В основной таблице лежит только <code>id_city</code> (число, компактно), а название — в словаре. Плюсы: не дублируем текст в миллионе строк и можем переименовать город в одном месте.</p>
+<p>Отсюда типовой шаг любого анализа: <strong><code>JOIN</code> со словарём, чтобы в результате были человеческие названия, а не id</strong>. В отчёте «city_id = 4» бесполезно, «Краснодар» — полезно.</p>
+<h2 id="схема-это-папка-для-таблиц">Схема — это папка для таблиц</h2>
+<p><code>skytaxi.order_list</code> читается так: <strong>схема</strong> <code>skytaxi</code>, <strong>таблица</strong> <code>order_list</code>. Схема — пространство имён, чтобы разные проекты не конфликтовали именами.</p>
+<p>В курсе ты встретишь:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Схема</th>
+<th>Что внутри</th>
+<th>Где использовалась</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>skytaxi</code></td>
+<td>заказы такси, города, тарифы</td>
+<td>агрегации, окна</td>
+</tr>
+<tr>
+<td><code>skycinema</code></td>
+<td>покупки в кинотеатре, партнёры</td>
+<td>оконные функции ч.1</td>
+</tr>
+<tr>
+<td><code>skygame</code></td>
+<td>игровой проект: платежи, предметы, цены</td>
+<td>range join, когорты</td>
+</tr>
+<tr>
+<td><code>skybank</code></td>
+<td>клиенты с просрочкой, регионы</td>
+<td>витрина для ML</td>
+</tr>
+</tbody>
+</table>
+<div class="tip">
+<p>Перед любым курсовым полезно потратить 10 минут и выписать себе: список таблиц, их поля, и стрелками — кто на кого ссылается. Это буквально 15 строк текста, но дальше ты будешь смотреть в эту шпаргалку, а не в платформу.</p>
+</div>
+<h2 id="как-посмотреть-схему-самому">Как посмотреть схему самому</h2>
+<p>В PostgreSQL метаданные лежат в системных таблицах. Три запроса, которые стоит помнить:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- какие таблицы есть в схеме</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> table_schema, table_name</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> information_schema.<span class="kw">tables</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span> table_schema <span class="op">=</span> <span class="st">&#39;skytaxi&#39;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> table_name;</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co">-- какие поля у таблицы</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> column_name, data_type</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> information_schema.<span class="kw">columns</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span> table_schema <span class="op">=</span> <span class="st">&#39;skytaxi&#39;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>   <span class="kw">and</span> table_name <span class="op">=</span> <span class="st">&#39;order_list&#39;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a> <span class="kw">order</span> <span class="kw">by</span> ordinal_position;</span></code></pre></div>
+<p>А самый быстрый способ в psql/DBeaver — просто посмотреть первые строки:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skytaxi.order_list</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a> <span class="kw">limit</span> <span class="dv">10</span>;</span></code></pre></div>
+<p>Однажды увидев данные глазами, ты перестанешь гадать, что в них лежит.</p>
+<h2 id="ловушки">Ловушки</h2>
+<div class="trap">
+<p><strong>«id — это и есть название».</strong> Нет. <code>id_city = 1</code> ничего не говорит о городе, пока ты не сделал <code>JOIN</code> со словарём. В курсовых на этом теряют баллы: в ответе нужны названия.</p>
+</div>
+<div class="trap">
+<p><strong>«В таблице одна строка на клиента».</strong> Проверяй: <code>select id_client, count(*) ... group by 1 having count(*) &gt; 1</code>. Если такие есть — любой <code>JOIN</code> размножит строки, и сумма задвоится.</p>
+</div>
+<div class="trap">
+<p><strong>Несколько схем с одинаковыми именами таблиц.</strong> <code>skycinema.client_sign_up</code> и <code>skygame.users</code> — разные вещи в разных схемах. Всегда пиши схему явно, иначе запрос упадёт или, хуже, возьмёт не ту таблицу.</p>
+</div>
+<h2 id="проверь-себя">Проверь себя</h2>
+<div class="task">
+<p><strong>1.</strong> В <code>skytaxi.order_list</code> 5000 строк, в <code>city_dict</code> — 5 городов. Сколько строк будет в результате <code>order_list join city_dict on ...</code>?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Ровно 5000. Связь N:1 — каждому заказу сопоставляется ровно один город, строки не размножаются. Если бы связь была 1:N в обратную сторону (город → много заказов), строк стало бы больше.
+</details>
+</div>
+<div class="task">
+<p><strong>2.</strong> Тебе нужно посчитать выручку по названиям тарифов. Какие таблицы нужны?</p>
+<details>
+<summary>
+Ответ
+</summary>
+<code>order_list</code> (там сумма заказа) и <code>tariff_dict</code> (там название тарифа), соединение по <code>id_tariff</code>. Группировка по <code>name_tariff</code>.
+</details>
+</div>
+<div class="task">
+<p><strong>3.</strong> Чем <code>integer</code> плох для хранения суммы платежа?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Теряются копейки: 199.90 превратится в 199 или 200. Для денег — <code>numeric(10,2)</code>.
+</details>
+</div>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="index.html"><span class="pager-label">← Назад</span><span class="pager-title">Старт: план и как учиться</span></a><a class="pager-item next" href="02-select.html"><span class="pager-label">Дальше →</span><span class="pager-title">SELECT: что и откуда</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

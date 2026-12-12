@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JOIN: склейка таблиц · Основы SQL</title>
+<meta name="description" content="JOIN: склейка таблиц">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link active" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="join-склейка-таблиц">05. JOIN: склейка таблиц</h1>
+<p>Данные почти никогда не лежат в одной таблице. <code>JOIN</code> — способ собрать из нескольких таблиц одну плоскую, по которой уже можно считать.</p>
+<h2 id="идея">Идея</h2>
+<p>У тебя есть заказы (там <code>id_city</code>) и справочник городов (там <code>id_city</code> и <code>name_city</code>). <code>JOIN</code> говорит: «для каждой строки заказа найди строку города с таким же <code>id_city</code> и приклей её столбцы справа».</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   o.id_order</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>       , c.name_city</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>       , o.amt_payment</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skytaxi.order_list o</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>         <span class="kw">join</span> skytaxi.city_dict c</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>           <span class="kw">on</span> o.id_city <span class="op">=</span> c.id_city;</span></code></pre></div>
+<ul>
+<li><code>o</code> и <code>c</code> — <strong>алиасы</strong> таблиц. Без них при двух таблицах с полем <code>id_city</code> будет «column reference is ambiguous».</li>
+<li><code>on</code> — условие склейки. Это не фильтр! Он говорит, <em>как</em> сопоставлять строки.</li>
+</ul>
+<div class="note">
+<p>Логически <code>JOIN</code> выполняется <strong>до</strong> <code>WHERE</code>. Поэтому <code>WHERE</code> уже работает с приклеенными столбцами — в том числе может фильтровать по <code>name_city</code> из словаря.</p>
+</div>
+<h2 id="виды-join">Виды JOIN</h2>
+<pre><code>INNER JOIN      только совпадения в обеих таблицах   (по умолчанию = join)
+LEFT JOIN       все строки левой + совпадения справа (нет — NULL)
+RIGHT JOIN      зеркально left
+FULL JOIN       все строки обеих, где нет пары — NULL
+CROSS JOIN     декартово произведение (каждая × каждая)</code></pre>
+<p>Картинка в голове:</p>
+<pre><code>A ∩ B       inner join
+A           left join
+A ∪ B       full join
+A × B       cross join</code></pre>
+<p><code>LEFT JOIN</code> — самый частый в аналитике. Логика: «покажи всех клиентов, и если у них были покупки — их суммы; если не было — NULL». Именно так не теряют «нулевых» клиентов.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   c.id_client</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>       , c.name</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">count</span>(o.id_order)              <span class="kw">as</span> заказов</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>       , <span class="fu">coalesce</span>(<span class="fu">sum</span>(o.amt), <span class="dv">0</span>)        <span class="kw">as</span> сумма</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skycinema.clients c</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>         <span class="kw">left</span> <span class="kw">join</span> skycinema.orders o <span class="kw">on</span> c.id_client <span class="op">=</span> o.id_client</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">group</span> <span class="kw">by</span> c.id_client, c.name;</span></code></pre></div>
+<p><code>count(o.id_order)</code> (а не <code>count(*)</code>) — чтобы у клиента без заказов было 0, а не 1.</p>
+<h2 id="главная-ловушка-фильтр-в-where-убивает-left-join">Главная ловушка: фильтр в WHERE убивает LEFT JOIN</h2>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- ЗАДУМАНО: все клиенты, у которых есть покупки в июле</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> c.id_client, o.id_order</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.clients c</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>       <span class="kw">left</span> <span class="kw">join</span> skycinema.orders o <span class="kw">on</span> c.id_client <span class="op">=</span> o.id_client</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a> <span class="kw">where</span> o.order_date <span class="op">&gt;=</span> <span class="st">&#39;2021-07-01&#39;</span>;        <span class="co">-- ← ломает left join</span></span></code></pre></div>
+<p><code>where</code> отсекает строки, где <code>o.order_date is null</code>, — а это как раз клиенты без покупок. <code>LEFT JOIN</code> превратился в <code>INNER</code>. Правильно — перенести условие в <code>ON</code>:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> c.id_client, o.id_order</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.clients c</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>       <span class="kw">left</span> <span class="kw">join</span> skycinema.orders o</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>              <span class="kw">on</span> c.id_client <span class="op">=</span> o.id_client</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>             <span class="kw">and</span> o.order_date <span class="op">&gt;=</span> <span class="st">&#39;2021-07-01&#39;</span>;   <span class="co">-- ← внутри ON</span></span></code></pre></div>
+<p>Разница: в <code>ON</code> условие решает, <em>кого приклеить</em> (остальные клиенты останутся с NULL); в <code>WHERE</code> — <em>какие строки вообще оставить</em>.</p>
+<div class="trap">
+<p>Правило-мнемоника: <strong>условие на правую таблицу при <code>LEFT JOIN</code> — в <code>ON</code>. Условие на левую — можно в <code>WHERE</code>.</strong> Если сомневаешься — положи в <code>ON</code> и сравни результат.</p>
+</div>
+<h2 id="вторая-ловушка-дубли">Вторая ловушка: дубли</h2>
+<p>Если связь 1:N (один клиент — много заказов), то <code>join</code> размножит строку клиента. Сумма <code>sum(o.amt)</code> при этом будет верной (каждый заказ один раз), а вот <code>sum(c.balance)</code> задвоится — потому что баланс клиента повторится в каждой строке.</p>
+<p>Проверка перед расчётом:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- сколько строк было и сколько стало</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">from</span> skycinema.clients;            <span class="co">-- было, например, 1000</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">from</span> skycinema.clients c</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>       <span class="kw">join</span> skycinema.orders o <span class="kw">on</span> c.id_client <span class="op">=</span> o.id_client;  <span class="co">-- стало 5000</span></span></code></pre></div>
+<p>Если стало больше — ты в режиме 1:N. Считай агрегаты по каждой таблице <strong>до</strong> соединения (в подзапросе/CTE), либо группируй аккуратно.</p>
+<div class="tip">
+<p>Универсальный приём: «схлопнуть» факты до нужного grain (уровня детализации) в CTE, а потом джойнить. Ошибок становится в разы меньше.</p>
+</div>
+<h2 id="join-по-неравенству-range-join">JOIN по неравенству (range join)</h2>
+<p>Иногда ключа нет, а связь — по диапазону. Классика из курса: цена товара действовала с даты по дату, а покупка произошла в какой-то момент.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span>   m.id_user</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>       , m.purchase_date</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>       , m.price            <span class="kw">as</span> факт_цена</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>       , p.price            <span class="kw">as</span> цена_по_прайсу</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span>   skygame.monetary m</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>         <span class="kw">join</span> skygame.log_prices p</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>           <span class="kw">on</span> m.id_item <span class="op">=</span> p.id_item</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>          <span class="kw">and</span> m.purchase_date <span class="op">&gt;=</span> p.start_date</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>          <span class="kw">and</span> m.purchase_date <span class="op">&lt;</span>  <span class="fu">coalesce</span>(p.end_date, <span class="st">&#39;2099-01-01&#39;</span>);</span></code></pre></div>
+<p>Условие «попал в интервал» — два неравенства, а не одно. Это частая задача в курсовых: «сравнить фактическую цену с прайсом на дату покупки».</p>
+<div class="warn">
+<p>Range join может дать дубли, если интервалы в прайсе пересекаются. Перед расчётом проверь, что для каждой покупки находится <strong>ровно одна</strong> строка прайса.</p>
+</div>
+<h2 id="self-join-таблица-сама-с-собой">Self-join: таблица сама с собой</h2>
+<p>Нужен, когда сравниваешь строки внутри одной таблицы: «покажи каждую покупку и предыдущую покупку этого же клиента».</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> a.id_user, a.purchase_date <span class="kw">as</span> текущая, b.purchase_date <span class="kw">as</span> предыдущая</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">from</span> skycinema.client_sign_up a</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>       <span class="kw">left</span> <span class="kw">join</span> skycinema.client_sign_up b</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>              <span class="kw">on</span> a.id_user <span class="op">=</span> b.id_user</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>             <span class="kw">and</span> b.purchase_date <span class="op">&lt;</span> a.purchase_date</span></code></pre></div>
+<p>Это работает, но даёт все предыдущие строки, а не одну. Чище — оконные функции (<code>LAG</code>), см. <a href="07-window.html">Оконные функции</a>.</p>
+<h2 id="using-и-несколько-джойнов">USING и несколько джойнов</h2>
+<p>Если поле называется одинаково в обеих таблицах, можно короче:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> skytaxi.order_list o</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>     <span class="kw">join</span> skytaxi.city_dict <span class="kw">using</span> (id_city)</span></code></pre></div>
+<p>Три и более таблиц — просто цепочка:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span>   skytaxi.order_list o</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>       <span class="kw">left</span> <span class="kw">join</span> skytaxi.city_dict   c <span class="kw">on</span> o.id_city   <span class="op">=</span> c.id_city</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>       <span class="kw">left</span> <span class="kw">join</span> skytaxi.tariff_dict t <span class="kw">on</span> o.id_tariff <span class="op">=</span> t.id_tariff</span></code></pre></div>
+<div class="warn">
+<p>Порядок джойнов влияет на результат при <code>LEFT JOIN</code>. Если сначала приджойнить словарь тарифа внутренним <code>JOIN</code>, а потом город левым — потеря строк возможна на любом шаге. Придерживайся правила: <strong>сначала факты, потом словари, и все <code>LEFT</code></strong> — либо все <code>INNER</code>, если потеря строк допустима и осознанна.</p>
+</div>
+<h2 id="проверь-себя">Проверь себя</h2>
+<div class="task">
+<p><strong>1.</strong> В <code>clients</code> 1000 строк, в <code>orders</code> 5000, у каждого заказа есть клиент. Сколько строк даст <code>clients join orders</code> и сколько <code>clients left join orders</code>?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Оба — 5000 (при условии, что у каждого заказа есть клиент). Разница появится, если есть клиенты без заказов: <code>left join</code> их сохранит и даст 5000 + число таких клиентов.
+</details>
+</div>
+<div class="task">
+<p><strong>2.</strong> Почему <code>left join ... where right.col is null</code> — это способ найти «кого нет справа», а <code>where right.col = 'x'</code> — уже нет?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Первый оставляет строки, где совпадения не нашлось (NULL). Второй отсекает NULL и превращает join в inner.
+</details>
+</div>
+<div class="task">
+<p><strong>3.</strong> Как проверить, что join не размножил строки?</p>
+<details>
+<summary>
+Ответ
+</summary>
+Сравнить <code>count(*)</code> до и после join по ключу, который должен быть уникальным (например, <code>count(distinct id_client)</code> слева и <code>count(*)</code> справа).
+</details>
+</div>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="04-agg.html"><span class="pager-label">← Назад</span><span class="pager-title">Агрегация и GROUP BY</span></a><a class="pager-item next" href="06-subq.html"><span class="pager-label">Дальше →</span><span class="pager-title">Подзапросы, CTE, UNION</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

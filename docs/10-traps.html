@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ловушки и шпаргалка · Основы SQL</title>
+<meta name="description" content="Ловушки и шпаргалка">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">☰</button>
+  <a class="brand" href="index.html">Основы SQL<span>рабочая тетрадь аналитика</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Поиск по теории…  /" autocomplete="off" aria-label="Поиск">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Тема">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group"><div class="nav-title">Старт</div>
+<a class="nav-link" href="index.html"><span class="nav-num">00</span><span>Старт: план и как учиться</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Основы</div>
+<a class="nav-link" href="01-schema.html"><span class="nav-num">01</span><span>База данных и схема</span></a>
+<a class="nav-link" href="02-select.html"><span class="nav-num">02</span><span>SELECT: что и откуда</span></a>
+<a class="nav-link" href="03-where.html"><span class="nav-num">03</span><span>WHERE: фильтр и NULL</span></a>
+<a class="nav-link" href="04-agg.html"><span class="nav-num">04</span><span>Агрегация и GROUP BY</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Запросы</div>
+<a class="nav-link" href="05-join.html"><span class="nav-num">05</span><span>JOIN: склейка таблиц</span></a>
+<a class="nav-link" href="06-subq.html"><span class="nav-num">06</span><span>Подзапросы, CTE, UNION</span></a>
+<a class="nav-link" href="07-window.html"><span class="nav-num">07</span><span>Оконные функции</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Профи</div>
+<a class="nav-link" href="08-frame.html"><span class="nav-num">08</span><span>Рамка окна и скользящее</span></a>
+<a class="nav-link" href="09-date.html"><span class="nav-num">09</span><span>Даты, строки, CASE</span></a>
+<a class="nav-link active" href="10-traps.html"><span class="nav-num">10</span><span>Ловушки и шпаргалка</span></a>
+</div>
+<div class="nav-group"><div class="nav-title">Практика</div>
+<a class="nav-link" href="11-practice.html"><span class="nav-num">11</span><span>Практика с ответами</span></a>
+<a class="nav-link" href="12-course.html"><span class="nav-num">12</span><span>Курсовой: план работы</span></a>
+</div>
+    <div class="nav-group">
+      <div class="nav-title">Ссылки</div>
+      <a class="nav-link" href="https://github.com/aleksey-s-lozhkin/osnovy-sql" target="_blank" rel="noopener"><span class="nav-num">↗</span><span>Исходники на GitHub</span></a>
+    </div>
+  </aside>
+  <main class="content">
+    <article class="prose">
+<h1 id="ловушки-и-шпаргалка">10. Ловушки и шпаргалка</h1>
+<p>Одна страница, к которой стоит возвращаться перед сдачей. Слева — что ломается, справа — как проверить.</p>
+<h2 id="двенадцать-ловушек">Двенадцать ловушек</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>#</th>
+<th>Ловушка</th>
+<th>Как проверить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>JOIN</code> размножил строки</td>
+<td><code>count(*)</code> до и после; <code>count(distinct ключ)</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Фильтр правой таблицы в <code>WHERE</code> убил <code>LEFT JOIN</code></td>
+<td>убери условие → число строк должно вырасти</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>COUNT(*)</code> вместо <code>COUNT(поле)</code></td>
+<td>у «нулевых» групп появляется 1 вместо 0</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Алиас из <code>SELECT</code> в <code>WHERE</code></td>
+<td>ошибка <code>column does not exist</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Оконная функция в <code>WHERE</code></td>
+<td>ошибка <code>window functions are not allowed in WHERE</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>NOT IN</code> с NULL</td>
+<td>результат пустой без причины</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>BETWEEN</code> с датой</td>
+<td>теряется последний день</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Целочисленное деление</td>
+<td>средний чек = 0 или 42 вместо 42.85</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Дубли из-за range join</td>
+<td>для одной покупки несколько строк прайса</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Неполный последний период</td>
+<td>последний месяц в 2 раза меньше — он не прожит</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>NULL</code> в <code>GROUP BY</code></td>
+<td>отдельная группа с пустым названием</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Окно без рамки</td>
+<td><code>sum(x) over (order by dt)</code> — накопительная, а не итог</td>
+</tr>
+</tbody>
+</table>
+<div class="note">
+<p>Половина из этого списка ловится одним действием: <strong>посчитать контрольную цифру другим способом</strong>. Не «посмотреть глазами», а именно другим запросом — через <code>GROUP BY</code> вместо окна, через <code>count(*)</code> вместо <code>sum(1)</code>, через подзапрос вместо join.</p>
+</div>
+<h2 id="порядок-выполнения-одна-картинка">Порядок выполнения — одна картинка</h2>
+<pre><code>① FROM / JOIN     собрали строки
+② WHERE           отсекли строки
+③ GROUP BY        свернули в группы
+④ HAVING          отсекли группы
+⑤ SELECT          посчитали выражения, окна, дали алиасы
+⑥ DISTINCT        убрали дубли результата
+⑦ ORDER BY        отсортировали
+⑧ LIMIT           обрезали</code></pre>
+<p>Практические следствия:</p>
+<ul>
+<li><code>WHERE</code> не видит алиасы и агрегаты → <code>HAVING</code> / подзапрос;</li>
+<li><code>ORDER BY</code> видит алиасы → можно сортировать по <code>revenue</code>;</li>
+<li><code>DISTINCT</code> применяется ко всему результату, а не к столбцу.</li>
+</ul>
+<h2 id="шпаргалка-агрегаты">Шпаргалка: агрегаты</h2>
+<table>
+<thead>
+<tr>
+<th>Что нужно</th>
+<th>Как</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>всего строк</td>
+<td><code>count(*)</code></td>
+</tr>
+<tr>
+<td>непустых значений</td>
+<td><code>count(поле)</code></td>
+</tr>
+<tr>
+<td>уникальных</td>
+<td><code>count(distinct поле)</code></td>
+</tr>
+<tr>
+<td>сумма / среднее</td>
+<td><code>sum(x)</code> / <code>avg(x)</code></td>
+</tr>
+<tr>
+<td>условный счётчик</td>
+<td><code>count(*) filter (where условие)</code></td>
+</tr>
+<tr>
+<td>доля от целого</td>
+<td><code>100.0 * x / sum(x) over ()</code></td>
+</tr>
+<tr>
+<td>накопленная доля</td>
+<td><code>sum(x) over (order by dt) / sum(x) over ()</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="шпаргалка-окна">Шпаргалка: окна</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Задача</th>
+<th>Код</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>номер строки в группе</td>
+<td><code>row_number() over (partition by g order by dt)</code></td>
+</tr>
+<tr>
+<td>топ-1 в группе</td>
+<td><code>row_number() ... = 1</code> во внешнем запросе</td>
+</tr>
+<tr>
+<td>предыдущее значение</td>
+<td><code>lag(x) over (partition by g order by dt)</code></td>
+</tr>
+<tr>
+<td>изменение к прошлому</td>
+<td><code>x - lag(x) over (order by dt)</code></td>
+</tr>
+<tr>
+<td>рост в %</td>
+<td><code>100.0 * (x - lag(x)) / lag(x)</code></td>
+</tr>
+<tr>
+<td>итог по группе в каждой строке</td>
+<td><code>sum(x) over (partition by g)</code></td>
+</tr>
+<tr>
+<td>накопительный итог</td>
+<td><code>sum(x) over (order by dt)</code></td>
+</tr>
+<tr>
+<td>скользящее среднее</td>
+<td><code>avg(x) over (order by dt rows between 2 preceding and current row)</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="шпаргалка-даты">Шпаргалка: даты</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Задача</th>
+<th>Код</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>обрезать до месяца</td>
+<td><code>date_trunc('month', dt)</code></td>
+</tr>
+<tr>
+<td>год / месяц / день</td>
+<td><code>extract(year from dt)</code></td>
+</tr>
+<tr>
+<td>разница в днях</td>
+<td><code>d2::date - d1::date</code></td>
+</tr>
+<tr>
+<td>разница в интервале</td>
+<td><code>age(d2, d1)</code></td>
+</tr>
+<tr>
+<td>прибавить интервал</td>
+<td><code>dt + interval '7 days'</code></td>
+</tr>
+<tr>
+<td>формат для вывода</td>
+<td><code>to_char(dt, 'YYYY-MM')</code></td>
+</tr>
+<tr>
+<td>текст → дата</td>
+<td><code>dt::date</code></td>
+</tr>
+<tr>
+<td>последний день месяца</td>
+<td><code>date_trunc('month', dt) + interval '1 month - 1 day'</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="шпаргалка-строки-и-null">Шпаргалка: строки и NULL</h2>
+<table>
+<thead>
+<tr>
+<th>Задача</th>
+<th>Код</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>склейка</td>
+<td><code>a \|\| ' ' \|\| b</code> или <code>concat(a, ' ', b)</code></td>
+</tr>
+<tr>
+<td>регистр</td>
+<td><code>lower(x)</code> / <code>upper(x)</code></td>
+</tr>
+<tr>
+<td>обрезать пробелы</td>
+<td><code>trim(x)</code></td>
+</tr>
+<tr>
+<td>часть строки</td>
+<td><code>substring(x from 1 for 3)</code> / <code>left(x, 3)</code></td>
+</tr>
+<tr>
+<td>замена</td>
+<td><code>replace(x, 'a', 'b')</code></td>
+</tr>
+<tr>
+<td>заменить NULL</td>
+<td><code>coalesce(x, 0)</code></td>
+</tr>
+<tr>
+<td>пустое → NULL</td>
+<td><code>nullif(trim(x), '')</code></td>
+</tr>
+<tr>
+<td>защита от /0</td>
+<td><code>sum(x) / nullif(count(*), 0)</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="чек-лист-перед-сдачей">Чек-лист перед сдачей</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />Каждый запрос отвечает на вопрос из задания, а не «на похожий».</label></li>
+<li><label><input type="checkbox" />В результате — названия, а не id (словари приджойнены).</label></li>
+<li><label><input type="checkbox" />Число строк совпадает с ожидаемым (нет дублей и потерь).</label></li>
+<li><label><input type="checkbox" />Период закрыт корректно: неполный месяц либо исключён, либо помечен.</label></li>
+<li><label><input type="checkbox" />Каждая цифра проверена вторым запросом.</label></li>
+<li><label><input type="checkbox" />Пустые/null-группы обработаны осознанно.</label></li>
+<li><label><input type="checkbox" />Форматирование: числа округлены, даты читаемы, столбцы названы по-человечески.</label></li>
+<li><label><input type="checkbox" />Выводы написаны словами: что видно и что это значит для бизнеса.</label></li>
+<li><label><input type="checkbox" />Запросы сохранены в <code>.sql</code> файл с комментариями — пригодится на защите.</label></li>
+</ul>
+<h2 id="как-защищать">Как защищать</h2>
+<p>Три вопроса, которые задают почти всегда:</p>
+<ol type="1">
+<li><strong>«Почему тут <code>left join</code>, а не <code>join</code>?»</strong> — потому что нужно сохранить клиентов без покупок, иначе они выпадут из знаменателя.</li>
+<li><strong>«Откуда эта цифра?»</strong> — показываешь контрольный запрос.</li>
+<li><strong>«Что это значит?»</strong> — один абзац на языке бизнеса, без «ну, в общем, корреляция».</li>
+</ol>
+<div class="tip">
+<p>Держи под рукой файл с запросами, открытый на вкладке. На защите не надо вспоминать — надо показать.</p>
+</div>
+
+    </article>
+    <nav class="pager"><a class="pager-item prev" href="09-date.html"><span class="pager-label">← Назад</span><span class="pager-title">Даты, строки, CASE</span></a><a class="pager-item next" href="11-practice.html"><span class="pager-label">Дальше →</span><span class="pager-title">Практика с ответами</span></a></nav>
+  </main>
+</div>
+<script src="search-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
